@@ -2,16 +2,17 @@ package com.mohammed.notes.feature.core.presentation.startup
 
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,12 +21,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -33,12 +30,18 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammed.notes.R
+import com.mohammed.notes.ui.components.InkStatusBar
+import com.mohammed.notes.ui.components.InkWaves
+import com.mohammed.notes.ui.components.MemoMark
+import com.mohammed.notes.ui.components.rememberDriftPhase
+import com.mohammed.notes.ui.theme.Ink
 import com.mohammed.notes.ui.theme.NotesTheme
+import com.mohammed.notes.ui.theme.OnInk
+import com.mohammed.notes.ui.theme.OnInkMuted
+import com.mohammed.notes.ui.theme.Saffron
 import com.mohammed.notes.ui.theme.Size
 import com.mohammed.notes.ui.theme.Space
-import com.mohammed.notes.ui.theme.accent
 import com.mohammed.notes.ui.theme.rememberAnimationsEnabled
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -98,10 +101,10 @@ private suspend fun holdSplash(floorMs: Long, startedAt: Long) {
 }
 
 /**
- * The branded loading surface: the approved Memo mark wipes up from the bottom, then
- * the app name lifts in beneath it — one clear sequence on the same background the
- * launch window opened with, then hands off through the host's crossfade. When system
- * animations are off (and in previews) it renders the finished state statically.
+ * The branded loading surface, on the same ink the launch window opens with: the feather is
+ * written stroke by stroke, floods with ink, and the name rises beneath it while the ruled
+ * lines drift behind. When system animations are off (and in previews) it renders the
+ * finished state statically.
  */
 @Composable
 fun StartupSplash(
@@ -109,28 +112,43 @@ fun StartupSplash(
     message: String? = null,
     onRetry: (() -> Unit)? = null,
 ) {
+    InkStatusBar()
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(Ink),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            SplashMark()
+        InkWaves(
+            phase = rememberDriftPhase(),
+            modifier = Modifier.fillMaxSize(),
+            amplitude = 48.dp,
+            alpha = 0.34f
+        )
+        Column(
+            modifier = Modifier.padding(Space.xl),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            MemoMark(modifier = Modifier.size(Size.splashLogo), durationMillis = MARK_MS)
+            Spacer(Modifier.height(Space.lg))
+            SplashName()
 
             if (message != null) {
                 Spacer(Modifier.height(Space.xl))
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = OnInkMuted,
                     textAlign = TextAlign.Center
                 )
             }
 
             if (onRetry != null) {
                 Spacer(Modifier.height(Space.lg))
-                Button(onClick = onRetry) {
+                Button(
+                    onClick = onRetry,
+                    colors = ButtonDefaults.buttonColors(containerColor = Saffron, contentColor = Ink)
+                ) {
                     Text(text = stringResource(R.string.action_retry))
                 }
             }
@@ -138,71 +156,31 @@ fun StartupSplash(
     }
 }
 
-/**
- * The reveal: a bottom-to-top wipe across the mark, then the app name lifting in.
- * Tied to the handoff floor above — when animations are off there is no sequence.
- */
 @Composable
-private fun SplashMark() {
-    val animationsOn = rememberAnimationsEnabled()
-    val inPreview = LocalInspectionMode.current
-    val animate = animationsOn && !inPreview
-    val reveal = remember { Animatable(if (animate) 0f else 1f) }
-    val nameAlpha = remember { Animatable(if (animate) 0f else 1f) }
-    val nameLift = remember { Animatable(if (animate) 1f else 0f) }
-    val coverColor = MaterialTheme.colorScheme.background
-    val liftPx = with(LocalDensity.current) { 8.dp.toPx() }
-
-    LaunchedEffect(animate) {
-        if (animate) {
-            reveal.animateTo(1f, tween(WIPE_MS))
-            coroutineScope {
-                launch { nameAlpha.animateTo(1f, tween(NAME_MS)) }
-                launch { nameLift.animateTo(0f, tween(NAME_MS)) }
-            }
+private fun SplashName() {
+    val animate = rememberAnimationsEnabled() && !LocalInspectionMode.current
+    val progress = remember { Animatable(if (animate) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        if (!animate) return@LaunchedEffect
+        delay(NAME_DELAY_MS)
+        progress.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 260f))
+    }
+    Text(
+        text = stringResource(R.string.app_name),
+        style = MaterialTheme.typography.displayMedium,
+        color = OnInk,
+        modifier = Modifier.graphicsLayer {
+            alpha = progress.value.coerceIn(0f, 1f)
+            translationY = (1f - progress.value) * 24.dp.toPx()
         }
-    }
-
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Image(
-            painter = painterResource(R.drawable.memo_logo),
-            contentDescription = null,
-            modifier = Modifier
-                .size(Size.splashLogo)
-                .drawWithContent {
-                    drawContent()
-                    val progress = reveal.value
-                    if (progress < 1f) {
-                        drawRect(
-                            color = coverColor,
-                            size = androidx.compose.ui.geometry.Size(
-                                size.width,
-                                size.height * (1f - progress)
-                            )
-                        )
-                    }
-                },
-            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.accent)
-        )
-
-        Spacer(Modifier.height(Space.lg))
-        Text(
-            text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.graphicsLayer {
-                alpha = nameAlpha.value
-                translationY = nameLift.value * liftPx
-            }
-        )
-    }
+    )
 }
 
-private const val WIPE_MS = 600
-private const val NAME_MS = 300
+private const val MARK_MS = 1_000
+private const val NAME_DELAY_MS = 650L
 
-/** The full reveal sequence — the handoff floor above waits out exactly this. */
-private val REVEAL_MS = (WIPE_MS + NAME_MS).toLong()
+/** Long enough for the mark to finish and the name to settle; the handoff waits out this. */
+private const val REVEAL_MS = 1_250L
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable

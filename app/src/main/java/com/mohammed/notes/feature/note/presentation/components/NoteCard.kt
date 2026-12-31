@@ -1,21 +1,29 @@
 ﻿package com.mohammed.notes.feature.note.presentation.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,7 +43,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -45,24 +52,27 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.mohammed.notes.R
 import com.mohammed.notes.feature.core.data.data_source.local.db.notes_db.entity.Note
 import com.mohammed.notes.feature.core.presentation.util.formatNoteDate
+import com.mohammed.notes.ui.components.InkWaves
+import com.mohammed.notes.ui.theme.Ink
 import com.mohammed.notes.ui.theme.Motion
 import com.mohammed.notes.ui.theme.Size
 import com.mohammed.notes.ui.theme.Space
-import com.mohammed.notes.ui.theme.accent
+import com.mohammed.notes.ui.theme.noteInk
 import com.mohammed.notes.ui.theme.rememberAnimationsEnabled
 import java.time.LocalDate
 
 /**
- * A note in the list.
+ * A note in the list: a sheet of its own ink, as tall as its text needs. [featured] is the
+ * wide sheet the newest pinned note gets at the top of the grid.
  *
- * Long-press enters selection mode, where a 24dp circle sits in the card's bottom-end
- * corner. The timestamp row reserves that space at all times, so appearing, toggling, or
- * clearing selection never reflows the title, preview, or timestamp — the card keeps its
- * size, shape, padding, and text positions. Selected cards get a tinted container and a
- * primary border; the whole card (indicator included) is the tap target and toggles
+ * Long-press enters selection mode, where a 24dp circle opens in the card's bottom-end
+ * corner beside the pin. The row is always as tall as that circle, so the card keeps its
+ * size and text positions. Selected cards shrink a little inside a heavy
+ * border; the whole card (indicator included) is the tap target and toggles
  * selection once per tap without opening the note.
  *
  * [today] is the shared calendar day the date label buckets against; [labelTick] bumps
@@ -79,45 +89,29 @@ fun NoteCard(
     onToggleSelect: () -> Unit,
     onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
-    maxTitleLines: Int = 2,
-    maxBodyLines: Int = 2
+    featured: Boolean = false
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
-    val fontScale = LocalDensity.current.fontScale
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
 
+    val animationsOn = rememberAnimationsEnabled()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.98f else 1f,
-        animationSpec = spring(
-            dampingRatio = Motion.emphasizedDamping,
-            stiffness = Motion.emphasizedStiffness
-        ),
+        targetValue = if (pressed || selected) 0.95f else 1f,
+        animationSpec = if (animationsOn) {
+            spring(dampingRatio = 0.55f, stiffness = Motion.emphasizedStiffness)
+        } else {
+            snap()
+        },
         label = "cardPress"
     )
-
-    // Selection highlight transitions with the indicator instead of snapping; the whole
-    // set of selection animations is gated on the remove-animations accessibility setting.
-    val animationsOn = rememberAnimationsEnabled()
-    val cardColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceVariant
-        },
-        animationSpec = if (animationsOn) tween(Motion.enter) else snap(),
-        label = "cardSelectionBg"
-    )
-    val cardBorderColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.outlineVariant
-        },
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.onBackground else Color.Transparent,
         animationSpec = if (animationsOn) tween(Motion.enter) else snap(),
         label = "cardSelectionBorder"
     )
+    val muted = Ink.copy(alpha = 0.76f)
 
     // A note saved with no title borrows its first line so the card is never blank.
     val hasTitle = note.title.isNotBlank()
@@ -150,9 +144,6 @@ fun NoteCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            // A fixed height keeps every card in a row identical; scaling it with the system
-            // font keeps two title lines + two preview lines + the timestamp inside at 1.3x.
-            .height(Size.noteCardHeight * fontScale)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -174,72 +165,113 @@ fun NoteCard(
                 }
             ),
         shape = MaterialTheme.shapes.large,
-        color = cardColor,
-        border = BorderStroke(
-            width = Size.hairline,
-            color = cardBorderColor
-        )
+        color = noteInk(note.id),
+        contentColor = Ink,
+        border = BorderStroke(width = 3.dp, color = borderColor)
     ) {
-        Column(modifier = Modifier.padding(Space.lg)) {
-            Text(
-                text = titleText,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = maxTitleLines,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (preview.isNotBlank()) {
-                Spacer(Modifier.height(Space.xs))
-                Text(
-                    text = preview,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = maxBodyLines,
-                    overflow = TextOverflow.Ellipsis
+        Box {
+            if (featured) {
+                InkWaves(
+                    phase = { 2.4f },
+                    modifier = Modifier.matchParentSize(),
+                    alpha = 0.1f,
+                    colors = listOf(Ink)
                 )
             }
-            // Absorbs the slack so the timestamp sits on the card's bottom edge no matter
-            // how many title/preview lines were actually needed.
-            Spacer(Modifier.weight(1f))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = timeText,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    // Longer labels (date + year, Arabic) shrink to one line instead of
-                    // wrapping over the card's fixed height or crowding the pin icon.
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                if (note.pinned) {
-                    Spacer(Modifier.width(Space.sm))
-                    Icon(
-                        painter = painterResource(R.drawable.ic_pin_24),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.accent,
-                        modifier = Modifier.size(Size.iconSm)
+            Column(
+                modifier = Modifier
+                    .heightIn(min = if (featured) 156.dp else 128.dp)
+                    .padding(if (featured) 20.dp else Space.lg),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text(
+                        text = titleText,
+                        style = if (featured) {
+                            MaterialTheme.typography.headlineMedium
+                        } else {
+                            MaterialTheme.typography.titleLarge
+                        },
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
                     )
+                    if (preview.isNotBlank()) {
+                        Spacer(Modifier.height(Space.xs))
+                        Text(
+                            text = preview,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = muted,
+                            maxLines = if (featured) 3 else 6,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Spacer(Modifier.height(Space.lg))
                 }
-                Spacer(Modifier.width(Space.xs))
-                SelectionIndicator(visible = selectMode, selected = selected)
+                Row(
+                    modifier = Modifier.heightIn(min = Size.selectionIndicator),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = timeText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = muted,
+                        // Longer labels (date + year, Arabic) shrink to one line instead of
+                        // wrapping or crowding the pin icon.
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (note.pinned) {
+                        Spacer(Modifier.width(Space.sm))
+                        Icon(
+                            painter = painterResource(R.drawable.ic_pin_24),
+                            contentDescription = null,
+                            modifier = Modifier.size(Size.iconSm)
+                        )
+                    }
+                    SelectionSlot(visible = selectMode) {
+                        SelectionIndicator(
+                            visible = selectMode,
+                            selected = selected,
+                            color = Ink,
+                            checkColor = noteInk(note.id),
+                            idleColor = muted
+                        )
+                    }
+                }
             }
         }
     }
 }
 
+/** Opens room for the select-mode circle at the end of a card's timestamp row. */
+@Composable
+internal fun RowScope.SelectionSlot(visible: Boolean, indicator: @Composable () -> Unit) {
+    val animationsOn = rememberAnimationsEnabled()
+    AnimatedVisibility(
+        visible = visible,
+        enter = if (animationsOn) expandHorizontally(tween(Motion.enter)) else EnterTransition.None,
+        exit = if (animationsOn) shrinkHorizontally(tween(Motion.exit)) else ExitTransition.None
+    ) {
+        Box(Modifier.padding(start = Space.sm)) { indicator() }
+    }
+}
+
 /**
- * The select-mode circle parked in the card's bottom-end corner.
- *
- * Its slot is part of the timestamp row layout at all times, so only alpha, scale, and
- * color animate here — selection never moves text. Motion is tweened (no overshoot) and
+ * The select-mode circle in the card's bottom-end corner. Motion is tweened (no overshoot) and
  * snaps instantly when the system's remove-animations setting is on; cards composed
  * mid-scroll land on their final value because `animate*AsState` seeds from the first
  * target it sees rather than replaying an entrance.
  */
 /** Shared with the hidden list's card so both lists animate selection identically. */
 @Composable
-internal fun SelectionIndicator(visible: Boolean, selected: Boolean) {
+internal fun SelectionIndicator(
+    visible: Boolean,
+    selected: Boolean,
+    color: Color = MaterialTheme.colorScheme.primary,
+    checkColor: Color = MaterialTheme.colorScheme.onPrimary,
+    idleColor: Color = MaterialTheme.colorScheme.outline
+) {
     val animationsOn = rememberAnimationsEnabled()
 
     val appear by animateFloatAsState(
@@ -253,20 +285,12 @@ internal fun SelectionIndicator(visible: Boolean, selected: Boolean) {
         label = "selectionCheck"
     )
     val circleColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            Color.Transparent
-        },
+        targetValue = if (selected) color else Color.Transparent,
         animationSpec = if (animationsOn) tween(Motion.enter) else snap(),
         label = "selectionCircle"
     )
     val borderColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.outline
-        },
+        targetValue = if (selected) color else idleColor,
         animationSpec = if (animationsOn) tween(Motion.enter) else snap(),
         label = "selectionBorder"
     )
@@ -298,7 +322,7 @@ internal fun SelectionIndicator(visible: Boolean, selected: Boolean) {
                     Icon(
                         imageVector = Icons.Filled.Check,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
+                        tint = checkColor,
                         modifier = Modifier
                             .size(Size.iconSm)
                             .graphicsLayer {

@@ -1,234 +1,317 @@
 <div align="center">
 
-# Memo (ميمو)
+<img src="app/src/main/res/mipmap-nodpi/memo_launcher.png" width="120" alt="Memo logo"/>
+
+# Memo | ميمو
 
 The offline-first notes app for Android.
 
-Everything you write — every note, account, and preference — lives on **your**
-device. No accounts to sync, no backend to trust, no data to lose to the cloud.
-Sign up, start typing, and your notes stay yours.
+Write, search, organize, and protect notes that live entirely on your device —
+no account in the cloud, no backend, and no network access required.
 
-<img src="app/src/main/res/mipmap-nodpi/memo_launcher.png" width="120" alt="Memo logo"/>
+[Features](#features) &middot; [Screenshots](#screenshots) &middot; [Getting started](#getting-started) &middot; [Privacy](#privacy-and-data) &middot; [Limitations](#limitations)
+
+---
+
+![Kotlin 2.1.21](https://img.shields.io/badge/Kotlin-2.1.21-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)
+![Material 3](https://img.shields.io/badge/Material%203-7C4DFF?style=flat-square&logo=materialdesign&logoColor=white)
+![Room](https://img.shields.io/badge/Room-2E7D32?style=flat-square&logo=sqlite&logoColor=white)
+![Hilt](https://img.shields.io/badge/Hilt-026E9D?style=flat-square)
+![minSdk 26](https://img.shields.io/badge/minSdk-26-EB732D?style=flat-square)
+![targetSdk 35](https://img.shields.io/badge/targetSdk-35-1089D1?style=flat-square)
+
+<img src="docs/memo-motion.gif" width="300" alt="Memo in motion: the feather draws itself, notes open from their cards, and the theme spills across the screen"/>
 
 </div>
 
-<div align="center">
+## Features
 
-![Kotlin](https://img.shields.io/badge/Kotlin-2.1.21-7F52FF?logo=kotlin&logoColor=white)
-![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)
-![Material 3](https://img.shields.io/badge/Material%203-7C4DFF?logo=materialdesign&logoColor=white)
-![Room](https://img.shields.io/badge/Room-2E7D32?logo=sqlite&logoColor=white)
-![Hilt](https://img.shields.io/badge/Hilt-026E9D)
-![minSdk 26](https://img.shields.io/badge/minSdk-26-EB732D)
-![targetSdk 35](https://img.shields.io/badge/targetSdk-35-1089D1)
+| Area | What Memo does |
+|------|----------------|
+| **Accounts** | Local sign-up and login with a session-restore splash. Credentials are stored on the device and never sent anywhere. |
+| **Notes & editor** | Create, edit, and delete notes. The editor shows live word and character counts and the note's absolute timestamp. |
+| **Search** | Instant, case-insensitive filtering of titles and body text as you type. |
+| **Categories & filters** | Filter chips for All, Pinned, Work, and Personal, plus a per-note category selector. |
+| **Pin / unpin** | Pin important notes so they float above the rest of the list. |
+| **Multi-select** | Select several notes at once to delete, pin/unpin, or hide them — including "Select all". |
+| **Undo delete** | Deleted notes can be restored for a few seconds after the action. |
+| **Hidden vault** | Private notes are hidden behind a 4-digit PIN and stored encrypted (see [Privacy](#privacy-and-data)). |
+| **Themes** | System, Light, or Dark (Material 3); your choice is persisted across restarts. |
+| **Languages** | English and Arabic with full RTL support, including an Arabic-Indic keypad for the PIN. |
 
-</div>
+## Design and motion
 
-## What you can do
+Memo is built around ink: a blue-black ground, five note colours, and a
+notebook's ruled lines that ripple behind every header.
 
-- **Accounts** — sign up, log in, log out with a session-restore splash.
-  Credentials never leave the device.
-- **Notes** — create, edit, delete with live character/word counts and relative
-  timestamps ("Today, 3:45 PM"). Deletion is undoable.
-- **Search** — instant filtering as you type.
-- **Pin & filter** — pin notes to the top and filter by All, Pinned, Work, or
-  Personal; set a category per note.
-- **Multi-select** — delete, pin/unpin, or hide in one step, including
-  "Select all".
-- **Hidden vault** — hide notes behind a 4-digit PIN: content encrypted with
-  AES-256-GCM, key wrapped in the Android KeyStore, PIN never stored
-  (PBKDF2-HMAC-SHA256, 600k iterations).
-- **Appearance & language** — System / Light / Dark theme and English ↔ Arabic
-  (full RTL, Arabic-Indic keypad) at runtime.
+- **The feather writes itself** — its outline is traced, then floods with ink.
+- **Cards open into pages** — a note grows from its card into the editor and
+  keeps its colour; the New note button does the same.
+- **Themes spill** — switching light and dark uncovers the new theme in a circle
+  from the point you touched.
+- **Dealt-in lists, springy presses, and a lock that rattles** on a wrong PIN.
+- **Respects "Remove animations"** — entrances, loops, and press feedback
+  switch to their finished state when the system setting is on.
 
-## Screens
+Type is [IBM Plex Sans Arabic](https://github.com/IBM/plex) (SIL Open Font
+License 1.1), one family for both Arabic and English.
 
-The app flows from a branded splash into **authentication first**, then your
-notes. All previews below are rendered from Jetpack Compose `@Preview`.
+## Screenshots
 
-> UI previews rendered from Jetpack Compose `@Preview`.
+All images are **rendered from the app's actual UI code** in a JVM test
+environment, not captured on a physical device.
 
-#### Splash — light &middot; dark
+### Notes list
 
-<p align="center">
-  <img src="docs/screenshots/splash-light.png" width="250" alt="Splash screen, light theme"/>
-  <img src="docs/screenshots/splash-dark.png" width="250" alt="Splash screen, dark theme"/>
-</p>
+<table>
+  <tr>
+    <td width="50%" align="center">Light</td>
+    <td width="50%" align="center">Dark</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/notes-light.png" width="250" alt="Notes list, light theme"/></td>
+    <td align="center"><img src="docs/screenshots/notes-dark.png" width="250" alt="Notes list, dark theme"/></td>
+  </tr>
+</table>
 
-#### Sign up — light &middot; dark
+### Arabic (RTL)
 
-<p align="center">
-  <img src="docs/screenshots/signup-light.png" width="250" alt="Sign up screen, light theme"/>
-  <img src="docs/screenshots/signup-dark.png" width="250" alt="Sign up screen, dark theme"/>
-</p>
+<table>
+  <tr>
+    <td width="50%" align="center">Notes list</td>
+    <td width="50%" align="center">Settings</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/notes-arabic.png" width="250" alt="Notes list in Arabic"/></td>
+    <td align="center"><img src="docs/screenshots/settings-arabic.png" width="250" alt="Settings in Arabic, dark theme"/></td>
+  </tr>
+</table>
 
-#### Login — light &middot; dark
+### Add / edit note
 
-<p align="center">
-  <img src="docs/screenshots/login-light.png" width="250" alt="Login screen, light theme"/>
-  <img src="docs/screenshots/login-dark.png" width="250" alt="Login screen, dark theme"/>
-</p>
+> The editor shares the note-card bounds with the list via Compose shared
+> element transitions.
 
-#### Notes list — light &middot; dark
+<table>
+  <tr>
+    <td width="50%" align="center">Light</td>
+    <td width="50%" align="center">Dark</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/add-edit-note-light.png" width="250" alt="Add or edit note, light theme"/></td>
+    <td align="center"><img src="docs/screenshots/add-edit-note-dark.png" width="250" alt="Add or edit note, dark theme"/></td>
+  </tr>
+</table>
 
-<p align="center">
-  <img src="docs/screenshots/notes-light.png" width="250" alt="Notes list, light theme"/>
-  <img src="docs/screenshots/notes-dark.png" width="250" alt="Notes list, dark theme"/>
-</p>
+### Settings
 
-#### Search — results &middot; no results
+<table>
+  <tr>
+    <td width="50%" align="center">Light</td>
+    <td width="50%" align="center">Dark</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/settings-light.png" width="250" alt="Settings screen, light theme"/></td>
+    <td align="center"><img src="docs/screenshots/settings-dark.png" width="250" alt="Settings screen, dark theme"/></td>
+  </tr>
+</table>
 
-<p align="center">
-  <img src="docs/screenshots/search-light.png" width="250" alt="Searching notes, light theme"/>
-  <img src="docs/screenshots/search-dark.png" width="250" alt="Search with no results, dark theme"/>
-</p>
+<details>
+<summary><strong>Settings states</strong></summary>
 
-#### Empty state &middot; selection mode
+<table>
+  <tr>
+    <td width="50%" align="center">Log-out dialog</td>
+    <td width="50%" align="center">Compact layout</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/settings-logout-dialog-light.png" width="250" alt="Log out confirmation dialog, light theme"/></td>
+    <td align="center"><img src="docs/screenshots/settings-narrow-light.png" width="250" alt="Settings on a narrow screen, light theme"/></td>
+  </tr>
+</table>
 
-<p align="center">
-  <img src="docs/screenshots/no-notes-light.png" width="250" alt="Empty notes list, light theme"/>
-  <img src="docs/screenshots/selected-dark.png" width="250" alt="Multi-select notes, dark theme"/>
-</p>
+</details>
 
-#### Add / edit note — light &middot; dark
+<details>
+<summary><strong>Authentication — splash, sign up, login</strong></summary>
 
-<p align="center">
-  <img src="docs/screenshots/add-edit-note-light.png" width="250" alt="Add or edit note, light theme"/>
-  <img src="docs/screenshots/add-edit-note-dark.png" width="250" alt="Add or edit note, dark theme"/>
-</p>
+The app opens on a branded splash while the session is restored: an
+authenticated session goes straight to the notes list, a signed-out one lands
+on the auth flow.
 
-#### Settings — light &middot; dark
+<table>
+  <tr>
+    <td width="50%" align="center">Splash</td>
+    <td width="50%" align="center">Splash — dark</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/splash-light.png" width="250" alt="Splash screen, light theme"/></td>
+    <td align="center"><img src="docs/screenshots/splash-dark.png" width="250" alt="Splash screen, dark theme"/></td>
+  </tr>
+</table>
 
-<p align="center">
-  <img src="docs/screenshots/settings-light.png" width="210" alt="Settings screen, light theme"/>
-  <img src="docs/screenshots/settings-dark.png" width="210" alt="Settings screen, dark theme"/>
-</p>
+<table>
+  <tr>
+    <td width="50%" align="center">Sign up</td>
+    <td width="50%" align="center">Sign up — dark</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/signup-light.png" width="250" alt="Sign up screen, light theme"/></td>
+    <td align="center"><img src="docs/screenshots/signup-dark.png" width="250" alt="Sign up screen, dark theme"/></td>
+  </tr>
+</table>
 
-#### Settings states — log out dialog &middot; compact layout
+<table>
+  <tr>
+    <td width="50%" align="center">Login</td>
+    <td width="50%" align="center">Login — dark</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/login-light.png" width="250" alt="Login screen, light theme"/></td>
+    <td align="center"><img src="docs/screenshots/login-dark.png" width="250" alt="Login screen, dark theme"/></td>
+  </tr>
+</table>
 
-<p align="center">
-  <img src="docs/screenshots/settings-logout-dialog-light.png" width="210" alt="Log out confirmation dialog, light theme"/>
-  <img src="docs/screenshots/settings-narrow-light.png" width="210" alt="Settings on a narrow screen, light theme"/>
-</p>
+</details>
 
-#### PIN setup — create &middot; confirm &middot; mismatch
+<details>
+<summary><strong>Search and selection</strong></summary>
 
-<p align="center">
-  <img src="docs/screenshots/pin-setup-light.png" width="210" alt="PIN setup, light theme"/>
-  <img src="docs/screenshots/pin-setup-dark.png" width="210" alt="PIN setup, dark theme"/>
-  <img src="docs/screenshots/pin-setup-confirm.png" width="210" alt="PIN setup confirmation step"/>
-  <img src="docs/screenshots/pin-setup-mismatch.png" width="210" alt="PIN mismatch warning"/>
-</p>
+<table>
+  <tr>
+    <td width="50%" align="center">Search results</td>
+    <td width="50%" align="center">No results</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/search-light.png" width="250" alt="Searching notes, light theme"/></td>
+    <td align="center"><img src="docs/screenshots/search-dark.png" width="250" alt="Search with no results, dark theme"/></td>
+  </tr>
+</table>
 
-#### PIN verify — unlocked &middot; forgot &middot; locked
+<table>
+  <tr>
+    <td width="50%" align="center">Empty state</td>
+    <td width="50%" align="center">Selection mode</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/no-notes-light.png" width="250" alt="Empty notes list, light theme"/></td>
+    <td align="center"><img src="docs/screenshots/selected-dark.png" width="250" alt="Multi-select notes, dark theme"/></td>
+  </tr>
+</table>
 
-<p align="center">
-  <img src="docs/screenshots/pin-verify-light.png" width="210" alt="PIN verification, light theme"/>
-  <img src="docs/screenshots/pin-verify-dark.png" width="210" alt="PIN verification, dark theme"/>
-  <img src="docs/screenshots/pin-verify-forget-dialog.png" width="210" alt="Forgot PIN dialog"/>
-  <img src="docs/screenshots/pin-verify-locked.png" width="210" alt="Vault locked state"/>
-</p>
+</details>
 
-#### Hidden notes vault — list &middot; select &middot; empty
+<details>
+<summary><strong>Hidden notes and PIN</strong></summary>
 
-<p align="center">
-  <img src="docs/screenshots/hidden-notes-list-light.png" width="210" alt="Hidden notes list, light theme"/>
-  <img src="docs/screenshots/hidden-notes-list-dark.png" width="210" alt="Hidden notes list, dark theme"/>
-  <img src="docs/screenshots/hidden-notes-select-mode.png" width="210" alt="Hidden notes selection mode"/>
-  <img src="docs/screenshots/hidden-notes-empty.png" width="210" alt="Empty hidden notes list"/>
-</p>
+<table>
+  <tr>
+    <td width="50%" align="center">PIN setup</td>
+    <td width="50%" align="center">Confirm step</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/pin-setup-light.png" width="250" alt="PIN setup, light theme"/></td>
+    <td align="center"><img src="docs/screenshots/pin-setup-confirm.png" width="250" alt="PIN setup confirmation step"/></td>
+  </tr>
+</table>
 
-## Privacy, seriously
+<table>
+  <tr>
+    <td width="50%" align="center">PIN mismatch</td>
+    <td width="50%" align="center">PIN setup — dark</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/pin-setup-mismatch.png" width="250" alt="PIN mismatch warning"/></td>
+    <td align="center"><img src="docs/screenshots/pin-setup-dark.png" width="250" alt="PIN setup, dark theme"/></td>
+  </tr>
+</table>
 
-Hidden notes are **not** just tucked out of sight — they are encrypted.
+<table>
+  <tr>
+    <td width="50%" align="center">PIN verification</td>
+    <td width="50%" align="center">Forgot PIN dialog</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/pin-verify-light.png" width="250" alt="PIN verification, light theme"/></td>
+    <td align="center"><img src="docs/screenshots/pin-verify-forget-dialog.png" width="250" alt="Forgot PIN dialog"/></td>
+  </tr>
+</table>
 
-- **Two-step PIN setup** with confirmation, plus a change-PIN flow.
-- Note content encrypted with **AES-256-GCM**; the encryption key is wrapped by
-  a key stored in the **Android KeyStore**. The PIN is **never stored** — only a
-  PBKDF2-HMAC-SHA256 verifier (600,000 iterations).
-- Wrong-PIN attempts lock the vault for **escalating periods** (30 seconds up to
-  one hour); the vault locks automatically when the app is backgrounded.
-- "Forgot PIN?" permanently deletes the hidden notes and removes the PIN — a
-  deliberate consequence of the encryption design.
+<table>
+  <tr>
+    <td width="50%" align="center">Vault locked</td>
+    <td width="50%" align="center">PIN verification — dark</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/pin-verify-locked.png" width="250" alt="Vault locked state"/></td>
+    <td align="center"><img src="docs/screenshots/pin-verify-dark.png" width="250" alt="PIN verification, dark theme"/></td>
+  </tr>
+</table>
 
-## Tech stack
+<table>
+  <tr>
+    <td width="50%" align="center">Hidden notes list</td>
+    <td width="50%" align="center">Selection mode</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/hidden-notes-list-light.png" width="250" alt="Hidden notes list, light theme"/></td>
+    <td align="center"><img src="docs/screenshots/hidden-notes-select-mode.png" width="250" alt="Hidden notes selection mode"/></td>
+  </tr>
+</table>
 
-| Technology | Usage |
-|------------|-------|
-| Kotlin 2.1.21 | Language |
-| Jetpack Compose (Material 3, BOM 2025.05.00) | UI |
-| Room 2.7.1 (KSP) | Local database (`notes_db`) |
-| Hilt 2.56.2 | Dependency injection |
-| Navigation Compose 2.9.0 | In-app navigation |
-| kotlinx.serialization | Structured data handling |
-| Android KeyStore + `javax.crypto` | Hidden-note encryption and PIN verification |
+<table>
+  <tr>
+    <td width="50%" align="center">Hidden notes list — dark</td>
+    <td width="50%" align="center">Empty hidden list</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/hidden-notes-list-dark.png" width="250" alt="Hidden notes list, dark theme"/></td>
+    <td align="center"><img src="docs/screenshots/hidden-notes-empty.png" width="250" alt="Empty hidden notes list"/></td>
+  </tr>
+</table>
 
-There is no backend: authentication, notes, and preferences are all stored in a
-local Room database and shared preferences on the device.
+</details>
 
-## Project structure
+## Getting started
 
-Single-module Android app (`:app`), organized by feature:
+### Prerequisites
 
-```
-app/src/main/java/com/mohammed/notes/
-├── MainActivity.kt          # Single activity; theme, locale, and navigation root
-├── NotesApp.kt              # Application (Hilt)
-├── feature/auth/            # Sign up / login screens
-├── feature/note/            # Notes list, search, selection, editor
-├── feature/privacy/         # PIN setup/verify, hidden notes vault
-├── feature/settings/        # Appearance, language, privacy, account
-├── feature/core/
-│   ├── data/                # Room database, DAOs, entities, shared preferences
-│   ├── security/            # PIN hashing, encryption, throttling
-│   ├── di/                  # Hilt module
-│   └── presentation/        # Startup screen, shared UI
-└── ui/                      # Theme (colors, type, shapes, motion) and locale
-```
-
-## Requirements
-
-- **JDK 17 or newer** (used by Gradle/AGP; Android Studio's bundled JBR works).
-  The app code targets Java 11 bytecode.
+- **JDK 17** — required by Android Gradle Plugin **8.9.2**. Android Studio's
+  bundled JBR works out of the box.
 - **Android SDK**: `compileSdk` 35, `targetSdk` 35, `minSdk` 26 (Android 8.0+).
 - **Android Studio** (or a CLI with `ANDROID_HOME` set / `local.properties`
-  present). Gradle wrapper is pinned to **8.12.1**.
+  present). The Gradle wrapper is pinned to **8.12.1**.
 
-## Setup
+### Setup
 
 1. Clone the repository.
-2. Open the project in Android Studio and let it sync (this creates
-   `local.properties` with `sdk.dir` automatically), **or** set
-   `ANDROID_HOME` to your SDK location for command-line builds.
-3. No API keys, secrets, or environment variables are required — the project
-   needs no network services at build time.
+2. Open it in Android Studio and let it sync (this creates `local.properties`
+   with your `sdk.dir` automatically) — or set `ANDROID_HOME` yourself for
+   command-line builds.
+3. No API keys, secrets, or environment variables are required. The only
+   network access involved is downloading Gradle/AGP dependencies on the first
+   build.
 
-## Building the debug APK
+### Build the debug APK
 
-Building does **not** require a connected device.
-
-**Windows (PowerShell / cmd):**
+A build does **not** require a connected device.
 
 ```powershell
+# Windows (PowerShell / cmd)
 .\gradlew.bat :app:assembleDebug
 ```
 
-**macOS / Linux:**
-
 ```bash
+# macOS / Linux
 ./gradlew :app:assembleDebug
 ```
 
-The debug APK (auto-signed with the debug keystore) is written to:
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
-```
-app/build/outputs/apk/debug/app-debug.apk
-```
+### Install on a device (optional)
 
-### Installing on a device (optional)
-
-Installation is separate from building and requires an Android device or
-emulator (with USB debugging enabled) to be connected:
+Installation needs an Android device or emulator with USB debugging enabled:
 
 ```powershell
 .\gradlew.bat :app:installDebug   # Windows
@@ -238,42 +321,125 @@ emulator (with USB debugging enabled) to be connected:
 ./gradlew :app:installDebug       # macOS / Linux
 ```
 
-Alternatively, run the app from Android Studio (Run → your device).
+Or press **Run** in Android Studio. Note that debug builds are signed with the
+debug keystore, not intended for distribution.
 
-## Tests and checks
+## Architecture and development
 
-- `PinCryptoTest` — host-based unit tests for PIN digit normalization, PBKDF2
-  derivation, and AES-GCM round trips.
-- `PinThrottleTest` — host-based unit tests for the PIN cooldown schedule.
-- `ExampleUnitTest` — stock JVM smoke test.
-- `ExampleInstrumentedTest` — stock instrumented smoke test (requires a device).
+Single-module Android app (`:app`), organized by feature:
 
-```powershell
-.\gradlew.bat :app:testDebugUnitTest    # unit tests on the JVM
-.\gradlew.bat :app:lintDebug            # Android lint
-.\gradlew.bat :app:connectedDebugAndroidTest  # instrumented tests (device required)
+| Technology | Version | Usage |
+|------------|---------|-------|
+| Kotlin | 2.1.21 | Language |
+| Jetpack Compose | BOM 2025.05.00 | UI toolkit |
+| Material 3 | BOM 2025.05.00 | Design system |
+| Room | 2.7.1 | Local database (`notes_db`) |
+| Hilt | 2.56.2 | Dependency injection |
+| Navigation Compose | 2.9.0 | In-app navigation |
+| kotlinx.serialization | 1.8.0 | Structured data |
+| Android Gradle Plugin | 8.9.2 | Build tooling |
+
+Project layout:
+
+```
+app/src/main/java/com/mohammed/notes/
+├── MainActivity.kt          # Single activity; theme, locale, navigation root
+├── NotesApp.kt              # Application (Hilt)
+├── feature/auth/            # Sign up / login screens
+├── feature/note/            # Notes list, search, selection, editor
+├── feature/privacy/         # PIN setup/verify, hidden notes vault
+├── feature/settings/        # Appearance, language, privacy, account
+├── feature/core/            # Database, security, DI, shared UI/startup
+└── ui/                      # Theme (colors, type, shapes) and locale
 ```
 
-(applying the equivalent `./gradlew` forms on macOS/Linux).
+### Tests and checks
+
+The repository includes the following tests and checks. They are listed here as
+the project's available commands; whether every case currently passes is not
+claimed in this document.
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest            # JVM unit tests
+.\gradlew.bat :app:lintDebug                    # Android lint
+.\gradlew.bat :app:connectedDebugAndroidTest    # instrumented tests (device required)
+```
+
+(applying the equivalent `./gradlew ...` forms on macOS/Linux).
+
+## Privacy and data
+
+### Where data lives
+
+All data stays on the device — in a local Room database and Android shared
+preferences. There is no backend, no cloud sync, and no analytics.
+
+**Important:** account credentials are **not encrypted in storage.** Usernames
+and passwords are stored and validated locally in plaintext, exactly like most
+local-first apps. Do not reuse a password you use anywhere else.
+
+### Ordinary notes vs. hidden notes
+
+- **Ordinary notes** are stored as visible, plaintext rows in the local
+  database and appear in the list, search, and pinned sections.
+- **Hidden notes** never appear in the list, search, or pinned sections. Their
+  content is encrypted before it is written:
+  - **AES-256-GCM** encryption with a fresh random nonce per note.
+  - The per-note data key is itself wrapped (encrypted) by an **AES-256-GCM
+    master key held in the Android KeyStore** — a key that never leaves the
+    device and dies with an uninstall.
+  - The vault is protected by a **4-digit PIN** (with Arabic-Indic digit
+    support). The PIN is **never stored**: only a salted **PBKDF2-HMAC-SHA256**
+    verifier at **600,000 iterations** is kept, and digests are compared in
+    constant time.
+
+### Wrong-PIN protection
+
+Five or more consecutive wrong PINs lock the vault for escalating periods:
+30 seconds, 1 minute, 5 minutes, 15 minutes, 30 minutes, then 1 hour. The vault
+also locks automatically whenever the app is backgrounded.
+
+### "Forgot PIN?" — the recovery policy
+
+If the PIN is forgotten, the app offers a reset that **permanently deletes all
+hidden notes and the PIN itself.** This is Memo's chosen recovery policy: the
+encryption key is unrecoverable without the PIN, so the app cannot restore the
+content — and by design it destroys the hidden rows so nothing remains
+indecipherable.
+
+### Android backup behavior
+
+`android:allowBackup` is enabled and the backup/device-transfer rules exclude
+only the app's privacy prefs file (`privacy_prefs.xml`). In practice:
+
+- Ordinary notes and account rows **can** be restored through Android Auto
+  Backup / device transfer.
+- The PIN verifier, wrapped data key, and throttle counters are **excluded**
+  from backup. After a restore or a device migration, hidden notes may come
+  back as rows that can no longer be decrypted; Memo surfaces those rows as
+  "broken" so they can still be deleted.
+
+### Startup flow
+
+On launch the app shows a branded splash while it restores the saved session —
+then routes to the **notes list** if the stored account is still valid, or to
+**login/sign-up** when signed out.
 
 ## Limitations
 
-- **Local only, no sync or backup.** All notes live in the app's local database
-  on a single device. There is no cloud sync; uninstalling the app or clearing
-  its data erases everything.
-- **Local credentials.** Account usernames, emails, and passwords are stored
-  and validated locally in the database in plaintext. Do not reuse passwords
-  you use elsewhere.
-- **Hidden-note protection.** If the PIN is forgotten, resetting privacy
-  permanently deletes hidden notes — enforced by the encryption design and
-  cannot be undone. Hidden notes do not appear in the main list, search, or
-  pinned section.
-- **Device restore & migration.** The Android KeyStore key and the PIN
-  preference are not backed up. After a restore or migration hidden notes may
-  be present but undecryptable; the app surfaces such rows as "broken" so they
-  can still be deleted.
-- **Risky operations.** Hidden-note security relies on the Android KeyStore; a
-  device that loses its Keystore keys cannot decrypt hidden content.
+- **Local only.** No sync, no backup to your own cloud, no export. Clearing
+  app data or uninstalling erases everything on the device (an Android Auto
+  Backup restore may bring ordinary data back — see
+  [Android backup behavior](#android-backup-behavior)).
+- **Plaintext credentials.** Local account passwords are stored and validated
+  in plaintext — treat them as app-local secrets.
+- **KeyStore dependency.** Hidden-note security relies on the Android KeyStore.
+  A device that loses its KeyStore keys (some restores, certificate changes)
+  cannot decrypt hidden content.
+- **Escalating lockout.** Five or more wrong PIN attempts can lock you out for
+  up to an hour.
+- **Destructive PIN reset.** Choosing "Forgot PIN?" deletes hidden notes and
+  the PIN permanently; there is no way to recover them.
 
 ## Developer
 

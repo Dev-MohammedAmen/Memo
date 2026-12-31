@@ -27,17 +27,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.unit.dp
 import com.mohammed.notes.R
 import com.mohammed.notes.ui.theme.Size
 import com.mohammed.notes.ui.theme.accent
-
-/** Auth fields stay in the sans voice at input size, unlike the serif reading surfaces. */
-@Composable
-private fun fieldTextStyle(): TextStyle =
-    MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Default)
 
 /**
  * Replaces the previous placeholder-only field, which had a permanent 1dp border, no
@@ -69,7 +61,7 @@ fun CustomTextField(
         singleLine = singleLine,
         isError = errorText != null,
         shape = MaterialTheme.shapes.medium,
-        textStyle = fieldTextStyle(),
+        textStyle = MaterialTheme.typography.bodyLarge,
         label = { Text(text = label, style = MaterialTheme.typography.labelMedium) },
         leadingIcon = leadingIcon?.let {
             {
@@ -117,7 +109,7 @@ fun CustomTextField(
         keyboardActions = keyboardActions,
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
             focusedLabelColor = MaterialTheme.colorScheme.accent,
             unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
             focusedLeadingIconColor = MaterialTheme.colorScheme.accent,

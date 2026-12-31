@@ -1,9 +1,9 @@
 package com.mohammed.notes.feature.auth.presentation
 
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -21,15 +21,23 @@ fun AuthNavHost(
     NavHost(
         navController = navController,
         startDestination = Route.LoginScreen,
-        enterTransition = { fadeIn(tween(Motion.enter)) },
-        exitTransition = { fadeOut(tween(Motion.exit)) },
-        popEnterTransition = { fadeIn(tween(Motion.enter)) },
-        /**
-         * Sign up slides in from the trailing edge and leaves that way on back, so the
-         * direction matches the reading order instead of cross-fading two forms.
-         */
+        // Sign up arrives from the trailing edge and leaves that way on back, so the
+        // direction matches the reading order in both languages.
+        enterTransition = {
+            slideIntoContainer(SlideDirection.Start, tween(Motion.screenSlide)) +
+                fadeIn(tween(Motion.enter))
+        },
+        exitTransition = {
+            slideOutOfContainer(SlideDirection.Start, tween(Motion.screenSlide)) +
+                fadeOut(tween(Motion.screenSlide))
+        },
+        popEnterTransition = {
+            slideIntoContainer(SlideDirection.End, tween(Motion.screenSlide)) +
+                fadeIn(tween(Motion.enter))
+        },
         popExitTransition = {
-            slideOutHorizontally(tween(Motion.enter)) { it } + fadeOut(tween(Motion.exit))
+            slideOutOfContainer(SlideDirection.End, tween(Motion.screenSlide)) +
+                fadeOut(tween(Motion.screenSlide))
         }
     ) {
         composable<Route.LoginScreen> {

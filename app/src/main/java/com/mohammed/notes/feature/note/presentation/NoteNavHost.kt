@@ -1,5 +1,7 @@
 package com.mohammed.notes.feature.note.presentation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -10,8 +12,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -75,7 +77,10 @@ fun NoteNavHost(
                     animatedVisibilityScope = this
                 )
             }
-            composable<Route.Settings> {
+            composable<Route.Settings>(
+                enterTransition = { pageEnter() },
+                popExitTransition = { pageExit() }
+            ) {
                 SettingsScreen(
                     onBack = { navController.navigateUp() },
                     // Host-level: pops this graph and lands on the auth flow, which is what
@@ -85,7 +90,10 @@ fun NoteNavHost(
                     onGoToChangePin = { navController.navigate(ChangePin) }
                 )
             }
-            composable<HiddenNotes> {
+            composable<HiddenNotes>(
+                enterTransition = { pageEnter() },
+                popExitTransition = { pageExit() }
+            ) {
                 HiddenNotesRoute(
                     onBack = { navController.navigateUp() },
                     onOpenNote = { note ->
@@ -96,7 +104,10 @@ fun NoteNavHost(
                     animatedVisibilityScope = this
                 )
             }
-            composable<ChangePin> {
+            composable<ChangePin>(
+                enterTransition = { pageEnter() },
+                popExitTransition = { pageExit() }
+            ) {
                 ChangePinRoute(
                     onDone = { navController.navigateUp() },
                     onCancel = { navController.navigateUp() }
@@ -107,20 +118,26 @@ fun NoteNavHost(
 }
 
 /**
- * Transitions are deliberately gentle. The card-to-editor morph is carried by the shared
- * bounds themselves, so a large scale on top of it reads as a double animation.
+ * The card-to-editor morph is carried by the shared bounds themselves, so the screens around
+ * it only recede and return. Settings and the vault are pages of their own and slide.
  */
 private fun listEnter(): EnterTransition =
     fadeIn(tween(Motion.enter))
 
 private fun listExit(): ExitTransition =
-    fadeOut(tween(Motion.exit))
+    fadeOut(tween(Motion.screenSlide)) + scaleOut(tween(Motion.screenSlide), targetScale = 0.94f)
 
 private fun editorEnter(): EnterTransition =
-    fadeIn(tween(Motion.enter)) + scaleIn(tween(Motion.enter), initialScale = 0.98f)
+    fadeIn(tween(Motion.enter)) + scaleIn(tween(Motion.screenSlide), initialScale = 0.94f)
 
 private fun editorExit(): ExitTransition =
-    fadeOut(tween(Motion.exit)) + scaleOut(tween(Motion.exit), targetScale = 0.98f)
+    fadeOut(tween(Motion.enter))
+
+private fun AnimatedContentTransitionScope<*>.pageEnter(): EnterTransition =
+    slideIntoContainer(SlideDirection.Start, tween(Motion.screenSlide))
+
+private fun AnimatedContentTransitionScope<*>.pageExit(): ExitTransition =
+    slideOutOfContainer(SlideDirection.End, tween(Motion.screenSlide))
 
 private sealed interface Route {
     @Serializable

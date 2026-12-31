@@ -10,8 +10,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -102,15 +103,18 @@ internal fun PinVerifyContent(
     onDismissResetDialog: () -> Unit,
     onResetConfirm: () -> Unit
 ) {
-    Scaffold { inner ->
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { inner ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(inner),
+                .padding(inner)
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(stringResource(R.string.pin_verify_title), style = MaterialTheme.typography.titleLarge)
+            PinBadge(hasError = state.hasError || state.locked)
+            Spacer(Modifier.height(Space.lg))
+            Text(stringResource(R.string.pin_verify_title), style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(Space.lg))
             PinDots(PinCrypto.PIN_LENGTH, digits.length, state.hasError || state.locked)
             Spacer(Modifier.height(Space.xl))
@@ -172,7 +176,9 @@ internal fun PinVerifyContent(
                 }
             )
             Spacer(Modifier.height(Space.xl))
-            Button(onClick = onCancel, enabled = !state.verifying) { Text(stringResource(R.string.action_cancel)) }
+            TextButton(onClick = onCancel, enabled = !state.verifying) {
+                Text(stringResource(R.string.action_cancel))
+            }
             if (showForgotPin && !state.locked && !state.verifying) {
                 TextButton(onClick = onForgotPin) {
                     Text(stringResource(R.string.pin_forgot))

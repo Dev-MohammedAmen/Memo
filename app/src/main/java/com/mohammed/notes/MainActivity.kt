@@ -1,24 +1,26 @@
 package com.mohammed.notes
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
 import android.os.LocaleList
-import android.annotation.SuppressLint
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -28,7 +30,7 @@ import com.mohammed.notes.feature.core.data.data_source.local.shared_prefs.Notes
 import com.mohammed.notes.feature.core.presentation.startup.StartupScreen
 import com.mohammed.notes.feature.note.presentation.NoteNavHost
 import com.mohammed.notes.feature.privacy.presentation.PrivacyLockController
-import com.mohammed.notes.ui.locale.AppLocale
+import com.mohammed.notes.ui.components.LocalInkScreens
 import com.mohammed.notes.ui.locale.AppLocaleController
 import com.mohammed.notes.ui.locale.LocalAppLocaleController
 import com.mohammed.notes.ui.theme.LocalThemeModeController
@@ -36,9 +38,13 @@ import com.mohammed.notes.ui.theme.Motion
 import com.mohammed.notes.ui.theme.NotesTheme
 import com.mohammed.notes.ui.theme.ThemeMode
 import com.mohammed.notes.ui.theme.ThemeModeController
+import com.mohammed.notes.ui.theme.ThemeRevealHost
+import com.mohammed.notes.ui.theme.rememberAnimationsEnabled
+import com.mohammed.notes.ui.theme.rememberThemeReveal
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Locale
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 @AndroidEntryPoint
@@ -90,12 +96,29 @@ class MainActivity : ComponentActivity() {
             // Re-applies icon polarity when the user forces a scheme that disagrees with the
             // system night mode; without this a forced-light app on a dark system gets light
             // status-bar icons on a light background.
-            LaunchedEffect(darkTheme) { applyEdgeToEdge(darkTheme) }
+            // Screens topped with ink ask for light status icons in either scheme.
+            val inkScreens = remember { mutableIntStateOf(0) }
+            val statusOnDark = darkTheme || inkScreens.intValue > 0
+            LaunchedEffect(darkTheme, statusOnDark) { applyEdgeToEdge(darkTheme, statusOnDark) }
 
-            val themeModeController = remember(themeMode) {
+            val systemDark = isSystemInDarkTheme()
+            val animationsOn = rememberAnimationsEnabled()
+            val themeReveal = rememberThemeReveal()
+            val scope = rememberCoroutineScope()
+            val themeModeController = remember(themeMode, systemDark, animationsOn) {
                 ThemeModeController(themeMode) { next ->
-                    themeMode = next
                     notesPrefs.setThemeMode(next.name)
+                    val nextDark = when (next) {
+                        ThemeMode.SYSTEM -> systemDark
+                        ThemeMode.LIGHT -> false
+                        ThemeMode.DARK -> true
+                    }
+                    // System -> Dark on a dark phone changes nothing on screen to reveal.
+                    if (animationsOn && nextDark != darkTheme) {
+                        scope.launch { themeReveal.play { themeMode = next } }
+                    } else {
+                        themeMode = next
+                    }
                 }
             }
 
@@ -113,45 +136,50 @@ class MainActivity : ComponentActivity() {
 
             CompositionLocalProvider(
                 LocalThemeModeController provides themeModeController,
-                LocalAppLocaleController provides localeController
+                LocalAppLocaleController provides localeController,
+                LocalInkScreens provides inkScreens
             ) {
                 NotesTheme(darkTheme = darkTheme) {
-                    val navController = rememberNavController()
-                    NavHost(
-                        navController = navController,
-                        startDestination = Route.Startup,
-                        enterTransition = { fadeIn(tween(Motion.enter)) },
-                        exitTransition = { fadeOut(tween(Motion.exit)) }
-                    ) {
-                        composable<Route.Startup> {
-                            StartupScreen(
-                                onSignedOut = {
-                                    navController.navigate(Route.AuthNavHost) {
-                                        popUpTo(Route.Startup) { inclusive = true }
+                    ThemeRevealHost(themeReveal) {
+                        val navController = rememberNavController()
+                        NavHost(
+                            navController = navController,
+                            startDestination = Route.Startup,
+                            enterTransition = { fadeIn(tween(Motion.enter)) },
+                            // Hold the old screen under the incoming one: fading both lets the
+                            // page background flash through between two ink screens.
+                            exitTransition = { ExitTransition.KeepUntilTransitionsFinished }
+                        ) {
+                            composable<Route.Startup> {
+                                StartupScreen(
+                                    onSignedOut = {
+                                        navController.navigate(Route.AuthNavHost) {
+                                            popUpTo(Route.Startup) { inclusive = true }
+                                        }
+                                    },
+                                    onAuthenticated = {
+                                        navController.navigate(Route.NoteNavHost) {
+                                            popUpTo(Route.Startup) { inclusive = true }
+                                        }
                                     }
-                                },
-                                onAuthenticated = {
-                                    navController.navigate(Route.NoteNavHost) {
-                                        popUpTo(Route.Startup) { inclusive = true }
+                                )
+                            }
+                            composable<Route.AuthNavHost> {
+                                AuthNavHost(
+                                    goToHome = {
+                                        navController.popBackStack()
+                                        navController.navigate(Route.NoteNavHost)
                                     }
-                                }
-                            )
-                        }
-                        composable<Route.AuthNavHost> {
-                            AuthNavHost(
-                                goToHome = {
-                                    navController.popBackStack()
-                                    navController.navigate(Route.NoteNavHost)
-                                }
-                            )
-                        }
-                        composable<Route.NoteNavHost> {
-                            NoteNavHost(
-                                goToLogin = {
-                                    navController.popBackStack()
-                                    navController.navigate(Route.AuthNavHost)
-                                }
-                            )
+                                )
+                            }
+                            composable<Route.NoteNavHost> {
+                                NoteNavHost(
+                                    goToLogin = {
+                                        navController.popBackStack()
+                                        navController.navigate(Route.AuthNavHost)
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -172,12 +200,12 @@ class MainActivity : ComponentActivity() {
      * platform's enforced navigation-bar contrast on API 29+; only `detectDarkMode` is
      * overridden, and it is the single thing that decides icon polarity.
      */
-    private fun applyEdgeToEdge(isDark: Boolean) {
+    private fun applyEdgeToEdge(isDark: Boolean, statusOnDark: Boolean = true) {
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { isDark },
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { statusOnDark },
             navigationBarStyle = SystemBarStyle.auto(
                 Color.argb(0xe6, 0xFF, 0xFF, 0xFF),
-                Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+                Color.argb(0x80, 0x0A, 0x12, 0x25)
             ) { isDark }
         )
     }

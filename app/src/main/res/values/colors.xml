@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Launch window, paired with values-night/colors.xml. -->
-    <color name="launch_background">#F4F8F7</color>
+    <!-- Launch window: the same ink as the in-app splash, in both system themes. -->
+    <color name="launch_background">#0F1B33</color>
 
     <!-- Launcher adaptive-icon background. Never changes with the system theme. -->
-    <color name="ic_launcher_background">#1B262E</color>
+    <color name="ic_launcher_background">#0F1B33</color>
 </resources>

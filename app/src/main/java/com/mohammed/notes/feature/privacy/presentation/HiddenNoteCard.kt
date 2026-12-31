@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.mohammed.notes.R
 import com.mohammed.notes.feature.core.presentation.util.formatNoteDate
 import com.mohammed.notes.feature.note.presentation.components.SelectionIndicator
+import com.mohammed.notes.feature.note.presentation.components.SelectionSlot
 import com.mohammed.notes.ui.theme.Motion
 import com.mohammed.notes.ui.theme.Size
 import com.mohammed.notes.ui.theme.Space
@@ -53,8 +55,8 @@ import java.time.LocalDate
  * A vault note in the hidden grid — the hidden twin of [com.mohammed.notes.feature.note.presentation.components.NoteCard].
  *
  * Same anatomy: fixed height scaled with the system font, press-scale spring, animated
- * selection colors, and a fixed 24dp indicator slot in the timestamp row so toggling
- * selection never reflows the card. The vault flavor is the lock chip where the normal
+ * selection colors, and a timestamp row always as tall as the selection circle so toggling
+ * selection never resizes the card. The vault flavor is the lock chip where the normal
  * card shows its pin, plus a broken variant: a row whose payload no longer decrypts
  * renders the error message instead of content, and stays selectable so it can be
  * deleted rather than opening into a screen full of gibberish.
@@ -80,7 +82,7 @@ internal fun HiddenNoteCard(
     val pressed by interactionSource.collectIsPressedAsState()
 
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.98f else 1f,
+        targetValue = if (pressed || selected) 0.95f else 1f,
         animationSpec = spring(
             dampingRatio = Motion.emphasizedDamping,
             stiffness = Motion.emphasizedStiffness
@@ -191,7 +193,10 @@ internal fun HiddenNoteCard(
                 )
             }
             Spacer(Modifier.weight(1f))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.heightIn(min = Size.selectionIndicator),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
                     text = timeText,
                     style = MaterialTheme.typography.labelMedium,
@@ -211,8 +216,9 @@ internal fun HiddenNoteCard(
                     },
                     modifier = Modifier.size(Size.iconSm)
                 )
-                Spacer(Modifier.width(Space.xs))
-                SelectionIndicator(visible = selectMode, selected = selected)
+                SelectionSlot(visible = selectMode) {
+                    SelectionIndicator(visible = selectMode, selected = selected)
+                }
             }
         }
     }
