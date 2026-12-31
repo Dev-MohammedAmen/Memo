@@ -1,20 +1,28 @@
 package com.mohammed.notes.feature.note.presentation.add_edit_note_screen
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -27,11 +35,10 @@ import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Done
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,13 +54,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -69,14 +77,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammed.notes.R
 import com.mohammed.notes.feature.core.data.data_source.local.db.notes_db.entity.NoteCategory
 import com.mohammed.notes.feature.core.presentation.util.formatDateTime
-import com.mohammed.notes.feature.privacy.presentation.SecureScreen
 import com.mohammed.notes.feature.note.presentation.SharedViewModel
 import com.mohammed.notes.feature.note.presentation.add_edit_note_screen.AddEditNoteScreenViewModel.UiAction
+import com.mohammed.notes.feature.privacy.presentation.SecureScreen
+import com.mohammed.notes.ui.components.InkChip
+import com.mohammed.notes.ui.components.pressScale
 import com.mohammed.notes.ui.theme.Motion
 import com.mohammed.notes.ui.theme.NotesTheme
 import com.mohammed.notes.ui.theme.ReadableMeasure
-import com.mohammed.notes.ui.theme.Size
 import com.mohammed.notes.ui.theme.Space
+import com.mohammed.notes.ui.theme.notePage
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
@@ -125,7 +135,8 @@ fun AddEditNoteScreen(
         Modifier.sharedBounds(
             sharedContentState = rememberSharedContentState(key = sharedKey),
             animatedVisibilityScope = animatedVisibilityScope,
-            boundsTransform = { _, _ -> tween(Motion.sharedBounds) }
+            boundsTransform = { _, _ -> tween(Motion.sharedBounds, easing = FastOutSlowInEasing) },
+            clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large)
         )
     }
 
@@ -140,6 +151,7 @@ fun AddEditNoteScreen(
         onDismissDiscardDialog = { showDiscardDialog = false },
         onAction = { viewModel.onAction(it) },
         bodyFocusRequester = bodyFocusRequester,
+        inkId = originNoteId,
         modifier = sharedModifier
     )
 }
@@ -158,10 +170,14 @@ internal fun AddEditNoteContent(
     onAction: (AddEditNoteScreenAction) -> Unit,
     bodyFocusRequester: FocusRequester,
     modifier: Modifier = Modifier,
+    /** The note whose ink washes the page; `null` (a new note) stays on plain paper. */
+    inkId: Int? = state.noteId,
 ) {
     val context = LocalContext.current
+    val page = MaterialTheme.colorScheme.notePage(inkId)
 
     Scaffold(
+        modifier = modifier,
         topBar = {
             TopAppBar(
                 title = {
@@ -190,7 +206,13 @@ internal fun AddEditNoteContent(
                         IconButton(onClick = {
                             onAction(AddEditNoteScreenAction.OnPinToggled)
                         }) {
+                            val tilt by animateFloatAsState(
+                                targetValue = if (state.pinned) 0f else 45f,
+                                animationSpec = spring(dampingRatio = 0.4f, stiffness = 300f),
+                                label = "pinTilt"
+                            )
                             Icon(
+                                modifier = Modifier.graphicsLayer { rotationZ = tilt },
                                 painter = painterResource(
                                     if (state.pinned) R.drawable.ic_pin_24 else R.drawable.ic_pin_outline_24
                                 ),
@@ -226,25 +248,38 @@ internal fun AddEditNoteContent(
                             )
                         }
                     }
-                    if (state.hasContent) {
-                        IconButton(onClick = {
-                            onAction(AddEditNoteScreenAction.OnSaveClicked)
-                        }) {
-                            Icon(
-                                imageVector = Icons.Filled.Done,
-                                contentDescription = stringResource(R.string.action_save),
-                                tint = MaterialTheme.colorScheme.primary
+                    AnimatedVisibility(
+                        visible = state.hasContent,
+                        enter = fadeIn() + scaleIn(spring(dampingRatio = 0.5f, stiffness = 350f)),
+                        exit = fadeOut() + scaleOut()
+                    ) {
+                        val source = remember { MutableInteractionSource() }
+                        Button(
+                            onClick = { onAction(AddEditNoteScreenAction.OnSaveClicked) },
+                            interactionSource = source,
+                            modifier = Modifier
+                                .padding(horizontal = Space.sm)
+                                .pressScale(source, 0.9f),
+                            contentPadding = PaddingValues(horizontal = 18.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.onBackground,
+                                contentColor = MaterialTheme.colorScheme.background
+                            )
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_save),
+                                style = MaterialTheme.typography.labelLarge
                             )
                         }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = Color.Transparent,
                     titleContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             )
         },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = page,
         contentWindowInsets = WindowInsets.safeDrawing
     ) { innerPadding ->
         Box(
@@ -258,7 +293,6 @@ internal fun AddEditNoteContent(
                     .widthIn(max = ReadableMeasure)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .then(modifier)
             ) {
                 TextField(
                     value = state.title,
@@ -267,13 +301,13 @@ internal fun AddEditNoteContent(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.titleLarge.copy(
+                    textStyle = MaterialTheme.typography.displaySmall.copy(
                         color = MaterialTheme.colorScheme.onSurface
                     ),
                     placeholder = {
                         Text(
                             text = stringResource(R.string.editor_title_hint),
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.displaySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -293,7 +327,7 @@ internal fun AddEditNoteContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = Space.xs, vertical = Space.sm),
+                        .padding(horizontal = Space.lg, vertical = Space.xs),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (!state.isNewNote) {
@@ -302,7 +336,7 @@ internal fun AddEditNoteContent(
                                 R.string.editor_edited_at,
                                 formatDateTime(context, state.timestamp)
                             ),
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -317,7 +351,7 @@ internal fun AddEditNoteContent(
                             state.wordCount,
                             state.wordCount
                         ),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
@@ -326,7 +360,7 @@ internal fun AddEditNoteContent(
                             state.charCount,
                             state.charCount
                         ),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -419,47 +453,13 @@ private fun CategoryRow(
             NoteCategory.PERSONAL.key to stringResource(R.string.filter_personal)
         ).forEach { (key, label) ->
             Spacer(Modifier.width(Space.sm))
-            CategoryChip(
+            InkChip(
                 label = label,
                 selected = category == key,
-                onSelect = { onCategoryChange(key) }
+                onClick = { onCategoryChange(key) }
             )
         }
     }
-}
-
-@Composable
-private fun CategoryChip(
-    label: String,
-    selected: Boolean,
-    onSelect: () -> Unit
-) {
-    FilterChip(
-        selected = selected,
-        onClick = onSelect,
-        label = {
-            Text(
-                text = label,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        },
-        modifier = Modifier.heightIn(min = Size.filterChipHeight),
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-        ),
-        border = BorderStroke(
-            width = Size.hairline,
-            color = if (selected) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.outlineVariant
-            }
-        )
-    )
 }
 
 @Composable
@@ -516,6 +516,7 @@ private fun previewEditorState(): AddEditNoteScreenState {
         timestamp = now - 3 * 60 * 60 * 1000L,
         isNewNote = false,
         hydrated = true,
-        category = NoteCategory.WORK.key
+        category = NoteCategory.WORK.key,
+        noteId = 1
     )
 }

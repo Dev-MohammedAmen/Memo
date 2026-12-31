@@ -2,8 +2,8 @@ package com.mohammed.notes.feature.settings.presentation
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,16 +12,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -29,14 +30,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,28 +63,36 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.material.icons.filled.Lock
-import com.mohammed.notes.feature.privacy.presentation.PrivacyLockController
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mohammed.notes.ui.theme.LocalThemeModeController
-import com.mohammed.notes.ui.locale.LocalAppLocaleController
-import com.mohammed.notes.ui.locale.currentAppLocale
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammed.notes.R
+import com.mohammed.notes.ui.components.InkWaves
+import com.mohammed.notes.ui.components.rememberDriftPhase
 import com.mohammed.notes.ui.locale.AppLocale
+import com.mohammed.notes.ui.locale.LocalAppLocaleController
+import com.mohammed.notes.ui.locale.currentAppLocale
 import com.mohammed.notes.ui.theme.FormMeasure
+import com.mohammed.notes.ui.theme.Ink
+import com.mohammed.notes.ui.theme.LocalThemeModeController
 import com.mohammed.notes.ui.theme.Motion
+import com.mohammed.notes.ui.theme.NightBackground
+import com.mohammed.notes.ui.theme.NoteInks
 import com.mohammed.notes.ui.theme.NotesTheme
+import com.mohammed.notes.ui.theme.OnInk
+import com.mohammed.notes.ui.theme.OnInkMuted
+import com.mohammed.notes.ui.theme.PaperBackground
+import com.mohammed.notes.ui.theme.Saffron
 import com.mohammed.notes.ui.theme.Size
-import com.mohammed.notes.ui.theme.ThemeMode
 import com.mohammed.notes.ui.theme.Space
+import com.mohammed.notes.ui.theme.ThemeMode
 import com.mohammed.notes.ui.theme.accent
+import com.mohammed.notes.ui.theme.inkPanel
 import com.mohammed.notes.ui.theme.rememberAnimationsEnabled
+import com.mohammed.notes.ui.theme.staggeredAppear
 
 
 
@@ -163,10 +175,19 @@ fun SettingsContent(
                     modifier = Modifier
                         .widthIn(max = FormMeasure)
                         .fillMaxWidth()
-                        .padding(horizontal = Space.lg, vertical = Space.md)
                         .verticalScroll(rememberScrollState())
+                        .padding(horizontal = Space.lg, vertical = Space.md)
                 ) {
-                    SettingsSection(stringResource(R.string.settings_appearance)) {
+                    if (state.username.isNotBlank()) {
+                        ProfileCard(
+                            username = state.username,
+                            email = state.email,
+                            modifier = Modifier.staggeredAppear(0)
+                        )
+                        Spacer(Modifier.size(Space.xl))
+                    }
+
+                    SettingsSection(stringResource(R.string.settings_appearance), order = 1) {
                         ThemeOptionGroup(
                             themeMode = themeMode,
                             onThemeModeChange = onThemeModeChange,
@@ -175,7 +196,7 @@ fun SettingsContent(
                     }
 
                     Spacer(Modifier.size(Space.xl))
-                    SettingsSection(stringResource(R.string.settings_language)) {
+                    SettingsSection(stringResource(R.string.settings_language), order = 2) {
                         LanguageOptionGroup(
                             locale = locale,
                             onLocaleChange = onLocaleChange,
@@ -184,10 +205,10 @@ fun SettingsContent(
                     }
 
                     Spacer(Modifier.size(Space.xl))
-                    SettingsSection(stringResource(R.string.settings_privacy)) {
+                    SettingsSection(stringResource(R.string.settings_privacy), order = 3) {
                         Column {
                             SettingsRow(
-                                icon = { Icon(Icons.Filled.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface) },
+                                icon = { Icon(painterResource(R.drawable.ic_visibility_off), contentDescription = null, tint = MaterialTheme.colorScheme.onSurface) },
                                 title = stringResource(R.string.privacy_hidden_notes),
                                 onClick = onGoToHiddenNotes
                             )
@@ -202,12 +223,12 @@ fun SettingsContent(
                     }
 
                     Spacer(Modifier.size(Space.xl))
-                    SettingsSection(stringResource(R.string.settings_account)) {
-                        AccountSectionContent(state = state, onAction = onAction)
+                    SettingsSection(stringResource(R.string.settings_account), order = 4) {
+                        LogoutRow(onAction = onAction)
                     }
 
                     Spacer(Modifier.size(Space.xl))
-                    SettingsSection(stringResource(R.string.settings_about)) {
+                    SettingsSection(stringResource(R.string.settings_about), order = 5) {
                         AboutSectionContent(
                             appName = stringResource(R.string.app_name),
                             versionName = versionName
@@ -251,23 +272,73 @@ fun SettingsContent(
 // --- Layout scaffolding ----------------------------------------------------
 
 @Composable
-private fun ColumnScope.SettingsSection(
+private fun SettingsSection(
     title: String,
+    order: Int,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = Space.xs)
-    )
-    Spacer(Modifier.size(Space.sm))
+    Column(Modifier.staggeredAppear(order)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(start = Space.xs)
+        )
+        Spacer(Modifier.size(Space.sm))
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Column(Modifier.fillMaxWidth().padding(Space.md)) { content() }
+        }
+    }
+}
+
+/** Who is signed in, on the brand's ink. The waves drift only while this page is open. */
+@Composable
+private fun ProfileCard(username: String, email: String, modifier: Modifier = Modifier) {
     Surface(
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(Size.hairline, MaterialTheme.colorScheme.outlineVariant)
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.inkPanel,
+        contentColor = OnInk
     ) {
-        Column(Modifier.padding(Space.md)) { content() }
+        Box {
+            InkWaves(phase = rememberDriftPhase(), modifier = Modifier.matchParentSize())
+            Row(
+                modifier = Modifier.padding(Space.xl),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier.size(56.dp).background(Saffron, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = username.take(1).uppercase(),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = Ink
+                    )
+                }
+                Spacer(Modifier.width(Space.lg))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = username,
+                        style = MaterialTheme.typography.headlineSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (email.isNotBlank()) {
+                        Text(
+                            text = email,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = OnInkMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -290,7 +361,7 @@ private fun SettingsTopBar(onBack: () -> Unit) {
             }
             Text(
                 text = stringResource(R.string.settings_title),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
@@ -329,7 +400,9 @@ private fun ColumnScope.ThemeOptionGroup(
         }
     } else {
         Row(
-            modifier = Modifier.selectableGroup(),
+            modifier = Modifier
+                .height(IntrinsicSize.Max)
+                .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(Space.sm)
         ) {
             ThemeModes.forEach { mode ->
@@ -339,7 +412,9 @@ private fun ColumnScope.ThemeOptionGroup(
                     onClick = { onThemeModeChange(mode) },
                     illustration = themeIllustration(mode),
                     stacked = false,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
                 )
             }
         }
@@ -411,11 +486,10 @@ private fun ThemeOptionCard(
             Spacer(Modifier.height(Space.xs))
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
-                minLines = 2
+                modifier = Modifier.fillMaxWidth().padding(vertical = Space.xs)
             )
         }
     }
@@ -505,8 +579,8 @@ private fun LanguageOptionCard(
 private fun CheckBadge(selected: Boolean, modifier: Modifier = Modifier) {
     val animationsOn = rememberAnimationsEnabled()
     val scale by animateFloatAsState(
-        targetValue = if (selected) 1f else 0.5f,
-        animationSpec = if (animationsOn) tween(Motion.enter) else snap(),
+        targetValue = if (selected) 1f else 0.3f,
+        animationSpec = if (animationsOn) spring(0.45f, 420f) else snap(),
         label = "badgeScale"
     )
     val alpha by animateFloatAsState(
@@ -517,13 +591,12 @@ private fun CheckBadge(selected: Boolean, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .size(24.dp)
-            .clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.primary)
             .graphicsLayer {
                 this.scaleX = scale
                 this.scaleY = scale
                 this.alpha = alpha
-            },
+            }
+            .background(MaterialTheme.colorScheme.primary, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -538,35 +611,7 @@ private fun CheckBadge(selected: Boolean, modifier: Modifier = Modifier) {
 // --- Account and About -----------------------------------------------------
 
 @Composable
-private fun ColumnScope.AccountSectionContent(
-    state: SettingsScreenState,
-    onAction: (SettingsScreenAction) -> Unit,
-) {
-    if (state.username.isNotBlank()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = Space.xs)
-        ) {
-            Text(
-                text = state.username,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            if (state.email.isNotBlank()) {
-                Spacer(Modifier.size(Space.xxs))
-                Text(
-                    text = state.email,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        HorizontalDivider(
-            color = MaterialTheme.colorScheme.outlineVariant,
-            thickness = Size.hairline
-        )
-    }
+private fun LogoutRow(onAction: (SettingsScreenAction) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -630,14 +675,14 @@ private fun ColumnScope.AboutSectionContent(
 
 // --- Theme preview illustrations -------------------------------------------
 
-private val PreviewLightBg = Color(0xFFF4F8F7)
-private val PreviewLightCard = Color(0xFFFFFFFF)
-private val PreviewLightBar = Color(0xFFD8E7E4)
-private val PreviewAccentTeal = Color(0xFF167D86)
-private val PreviewDarkBg = Color(0xFF1B262E)
-private val PreviewDarkCard = Color(0xFF253640)
-private val PreviewDarkBar = Color(0xFF3E5563)
-private val PreviewAccentMint = Color(0xFF78E5D5)
+private val PreviewLightBg = PaperBackground
+private val PreviewLightCard = NoteInks[0]
+private val PreviewLightBar = Ink.copy(alpha = 0.3f)
+private val PreviewLightAccent = Ink
+private val PreviewDarkBg = NightBackground
+private val PreviewDarkCard = NoteInks[1]
+private val PreviewDarkBar = Ink.copy(alpha = 0.3f)
+private val PreviewDarkAccent = Ink
 
 private val PreviewBoxShape = RoundedCornerShape(10.dp)
 private val PreviewCardShape = RoundedCornerShape(4.dp)
@@ -681,7 +726,7 @@ private fun LightThemeIllustration(modifier: Modifier = Modifier) {
         background = PreviewLightBg,
         card = PreviewLightCard,
         bar = PreviewLightBar,
-        accent = PreviewAccentTeal,
+        accent = PreviewLightAccent,
         modifier = modifier
     )
 }
@@ -692,7 +737,7 @@ private fun DarkThemeIllustration(modifier: Modifier = Modifier) {
         background = PreviewDarkBg,
         card = PreviewDarkCard,
         bar = PreviewDarkBar,
-        accent = PreviewAccentMint,
+        accent = PreviewDarkAccent,
         modifier = modifier
     )
 }

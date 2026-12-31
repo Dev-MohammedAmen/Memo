@@ -2,11 +2,11 @@ package com.mohammed.notes.feature.privacy.presentation
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -41,7 +40,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
@@ -57,8 +56,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -71,16 +68,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammed.notes.R
 import com.mohammed.notes.feature.core.data.data_source.local.db.notes_db.entity.Note
 import com.mohammed.notes.feature.core.presentation.util.rememberDateLabelTick
+import com.mohammed.notes.feature.note.presentation.components.NoteFanArt
 import com.mohammed.notes.feature.note.presentation.components.SelectModeActionBar
 import com.mohammed.notes.feature.note.presentation.components.SelectModeTopBar
+import com.mohammed.notes.ui.components.InkPanel
 import com.mohammed.notes.ui.theme.GridSingleColumnBelow
 import com.mohammed.notes.ui.theme.GridSingleColumnFontScale
+import com.mohammed.notes.ui.theme.Ink
 import com.mohammed.notes.ui.theme.Motion
 import com.mohammed.notes.ui.theme.NotesTheme
+import com.mohammed.notes.ui.theme.OnInk
+import com.mohammed.notes.ui.theme.OnInkMuted
 import com.mohammed.notes.ui.theme.ReadableMeasure
+import com.mohammed.notes.ui.theme.Saffron
 import com.mohammed.notes.ui.theme.Size
 import com.mohammed.notes.ui.theme.Space
-import com.mohammed.notes.ui.theme.accent
 import com.mohammed.notes.ui.theme.listBottomClearance
 import com.mohammed.notes.ui.theme.rememberAnimationsEnabled
 import com.mohammed.notes.ui.theme.staggeredAppear
@@ -275,7 +277,7 @@ internal fun HiddenNotesContent(
                             contentPadding = PaddingValues(
                                 start = Space.lg,
                                 end = Space.lg,
-                                top = Space.xs,
+                                top = Space.lg,
                                 bottom = listBottomClearance
                             ),
                             horizontalArrangement = Arrangement.spacedBy(Space.md),
@@ -323,7 +325,7 @@ internal fun HiddenNotesContent(
  */
 @Composable
 private fun HiddenTopBar(onBack: () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.background) {
+    InkPanel(phase = { 3.4f }) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -332,14 +334,14 @@ private fun HiddenTopBar(onBack: () -> Unit) {
                         .union(WindowInsets.displayCutout)
                         .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
                 )
-                .padding(horizontal = Space.lg, vertical = Space.md),
+                .padding(start = Space.sm, end = Space.lg, top = Space.md, bottom = Space.xl),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.action_back),
-                    tint = MaterialTheme.colorScheme.onSurface
+                    tint = OnInk
                 )
             }
             Spacer(Modifier.width(Space.xs))
@@ -347,33 +349,29 @@ private fun HiddenTopBar(onBack: () -> Unit) {
                 Text(
                     text = stringResource(R.string.privacy_hidden_notes),
                     style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = OnInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = stringResource(R.string.hidden_top_bar_subtitle),
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = OnInkMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
             Spacer(Modifier.width(Space.sm))
             Surface(
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = BorderStroke(
-                    width = Size.hairline,
-                    color = MaterialTheme.colorScheme.outlineVariant
-                ),
-                modifier = Modifier.size(Size.logoSize)
+                shape = CircleShape,
+                color = Saffron,
+                contentColor = Ink,
+                modifier = Modifier.size(Size.touchTarget)
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_lock_24),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.accent,
-                    modifier = Modifier.padding(Space.sm)
+                    modifier = Modifier.padding(Space.md)
                 )
             }
         }
@@ -392,8 +390,8 @@ private fun HiddenLoading(modifier: Modifier = Modifier) {
 }
 
 /**
- * Composed empty state in the NoteEmptyState idiom: a stack of ghost cards with a
- * locked face card, then title and body.
+ * Composed empty state in the NoteEmptyState idiom: the same fan of sheets with a lock on
+ * the front one, then title and body.
  */
 @Composable
 private fun HiddenEmptyState(modifier: Modifier = Modifier) {
@@ -402,11 +400,18 @@ private fun HiddenEmptyState(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        LockedCardArt()
+        NoteFanArt {
+            Icon(
+                painter = painterResource(R.drawable.ic_lock_24),
+                contentDescription = null,
+                tint = Ink,
+                modifier = Modifier.size(44.dp)
+            )
+        }
         Spacer(Modifier.height(Space.xl))
         Text(
             text = stringResource(R.string.hidden_empty),
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center
         )
@@ -418,59 +423,6 @@ private fun HiddenEmptyState(modifier: Modifier = Modifier) {
             textAlign = TextAlign.Center
         )
     }
-}
-
-/** The note-stack art with a lock on the face card instead of the text bars. */
-@Composable
-private fun LockedCardArt() {
-    Box(
-        modifier = Modifier.size(width = 132.dp, height = 108.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        GhostCard(
-            modifier = Modifier
-                .width(92.dp)
-                .height(84.dp)
-                .offset(x = 16.dp, y = (-8).dp),
-            fill = MaterialTheme.colorScheme.surfaceContainerHigh
-        )
-        GhostCard(
-            modifier = Modifier
-                .width(100.dp)
-                .height(88.dp)
-                .offset(x = (-8).dp, y = 8.dp),
-            fill = MaterialTheme.colorScheme.surfaceContainerHighest
-        )
-        Box(
-            modifier = Modifier
-                .width(88.dp)
-                .height(80.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .border(
-                    Size.hairline,
-                    MaterialTheme.colorScheme.outlineVariant,
-                    RoundedCornerShape(14.dp)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_lock_24),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.accent,
-                modifier = Modifier.size(32.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun GhostCard(modifier: Modifier, fill: Color) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(fill)
-    )
 }
 
 /** Every row failed to decrypt — the only honest move is destroying the vault. */

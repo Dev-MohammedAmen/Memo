@@ -5,25 +5,22 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -42,10 +39,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammed.notes.R
 import com.mohammed.notes.feature.core.security.PinCrypto
+import com.mohammed.notes.ui.components.InkButton
 import com.mohammed.notes.ui.theme.FormMeasure
 import com.mohammed.notes.ui.theme.Motion
 import com.mohammed.notes.ui.theme.NotesTheme
-import com.mohammed.notes.ui.theme.Size
 import com.mohammed.notes.ui.theme.Space
 import com.mohammed.notes.ui.theme.rememberAnimationsEnabled
 
@@ -110,7 +107,7 @@ internal fun PinSetupContent(
         null -> null
     }
 
-    Scaffold { inner ->
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { inner ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -118,7 +115,9 @@ internal fun PinSetupContent(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(Modifier.height(Space.xxl))
+            Spacer(Modifier.height(Space.xl))
+            PinBadge(hasError = state.error != null)
+            Spacer(Modifier.height(Space.lg))
             Crossfade(
                 targetState = state.step,
                 animationSpec = if (animationsOn) tween(Motion.enter) else snap()
@@ -139,7 +138,7 @@ internal fun PinSetupContent(
                 ) {
                     Text(
                         text = stringResource(titleRes),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.headlineMedium,
                         textAlign = TextAlign.Center
                     )
                     if (bodyRes != null) {
@@ -176,13 +175,12 @@ internal fun PinSetupContent(
                 )
             }
             Spacer(Modifier.height(Space.lg))
-            Button(
+            InkButton(
                 onClick = onSubmit,
                 enabled = state.digits.length == PinCrypto.PIN_LENGTH && !state.saving,
                 modifier = Modifier
                     .widthIn(max = FormMeasure)
-                    .fillMaxWidth()
-                    .heightIn(min = Size.buttonHeight)
+                    .padding(horizontal = Space.xl)
             ) {
                 if (state.saving) {
                     CircularProgressIndicator(

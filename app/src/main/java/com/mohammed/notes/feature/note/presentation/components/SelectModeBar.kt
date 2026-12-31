@@ -1,9 +1,10 @@
 ﻿package com.mohammed.notes.feature.note.presentation.components
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
@@ -16,26 +17,35 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mohammed.notes.R
+import com.mohammed.notes.ui.components.InkPanel
+import com.mohammed.notes.ui.components.pressScale
+import com.mohammed.notes.ui.theme.OnInk
 import com.mohammed.notes.ui.theme.Space
 import com.mohammed.notes.ui.theme.accent
 import com.mohammed.notes.ui.theme.disabledContent
@@ -56,10 +66,7 @@ fun SelectModeTopBar(
     onToggleSelectAll: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface
-    ) {
+    InkPanel(modifier = modifier, phase = { 1.2f }) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -75,13 +82,13 @@ fun SelectModeTopBar(
                 Icon(
                     imageVector = Icons.Filled.Close,
                     contentDescription = stringResource(R.string.action_clear_selection),
-                    tint = MaterialTheme.colorScheme.onSurface
+                    tint = OnInk
                 )
             }
             Text(
                 text = pluralStringResource(R.plurals.selected_count, selectedCount, selectedCount),
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = OnInk,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f)
             )
@@ -89,7 +96,7 @@ fun SelectModeTopBar(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.List,
                     contentDescription = stringResource(R.string.action_select_all),
-                    tint = MaterialTheme.colorScheme.onSurface
+                    tint = OnInk
                 )
             }
         }
@@ -124,8 +131,9 @@ fun SelectModeActionBar(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 3.dp
+        shadowElevation = 12.dp
     ) {
         Row(
             modifier = Modifier
@@ -180,26 +188,26 @@ private fun SelectAction(
     icon: @Composable () -> Unit
 ) {
     val resolved = if (enabled) tint else MaterialTheme.colorScheme.disabledContent
+    val source = remember { MutableInteractionSource() }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.xs, Alignment.CenterVertically),
         modifier = Modifier
-            .padding(horizontal = Space.sm)
-            .sizeIn(minWidth = 88.dp, minHeight = 64.dp)
-    ) {
-        IconButton(
-            onClick = onClick,
-            enabled = enabled,
-            colors = IconButtonDefaults.iconButtonColors(
-                contentColor = resolved,
-                disabledContentColor = MaterialTheme.colorScheme.disabledContent
+            .sizeIn(minWidth = 96.dp, minHeight = 64.dp)
+            .pressScale(source, 0.9f)
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(
+                interactionSource = source,
+                indication = ripple(),
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick
             )
-        ) {
-            icon()
-        }
-        Spacer(Modifier.height(Space.xxs))
+    ) {
+        CompositionLocalProvider(LocalContentColor provides resolved) { icon() }
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelLarge,
             color = resolved
         )
     }

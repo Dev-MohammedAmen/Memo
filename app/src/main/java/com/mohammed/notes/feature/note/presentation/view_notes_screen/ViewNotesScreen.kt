@@ -1,12 +1,17 @@
 ﻿package com.mohammed.notes.feature.note.presentation.view_notes_screen
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
@@ -16,8 +21,9 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -32,7 +38,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -41,10 +46,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
@@ -52,11 +59,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -70,12 +76,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -96,20 +101,24 @@ import com.mohammed.notes.feature.note.presentation.components.NoteEmptyState
 import com.mohammed.notes.feature.note.presentation.components.NoteSearchBar
 import com.mohammed.notes.feature.note.presentation.components.SelectModeActionBar
 import com.mohammed.notes.feature.note.presentation.components.SelectModeTopBar
+import com.mohammed.notes.ui.components.InkChip
+import com.mohammed.notes.ui.components.InkPanel
+import com.mohammed.notes.ui.components.MemoMark
+import com.mohammed.notes.ui.components.pressScale
 import com.mohammed.notes.ui.theme.GridSingleColumnBelow
 import com.mohammed.notes.ui.theme.GridSingleColumnFontScale
 import com.mohammed.notes.ui.theme.Motion
 import com.mohammed.notes.ui.theme.NotesTheme
+import com.mohammed.notes.ui.theme.OnInk
+import com.mohammed.notes.ui.theme.OnInkMuted
 import com.mohammed.notes.ui.theme.ReadableMeasure
 import com.mohammed.notes.ui.theme.Size
 import com.mohammed.notes.ui.theme.Space
-import com.mohammed.notes.ui.theme.accent
 import com.mohammed.notes.ui.theme.listBottomClearance
 import com.mohammed.notes.ui.theme.rememberAnimationsEnabled
 import com.mohammed.notes.ui.theme.staggeredAppear
 import java.time.LocalDate
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
@@ -151,8 +160,11 @@ fun ViewNotesScreen(
         goToSettings = goToSettings,
         noteModifier = { note ->
             with(sharedTransitionScope) {
-                noteSharedBounds(note, animatedVisibilityScope)
+                noteSharedBounds(note.id?.let { "note-$it" }, animatedVisibilityScope)
             }
+        },
+        fabModifier = {
+            with(sharedTransitionScope) { noteSharedBounds("note-new", animatedVisibilityScope) }
         }
     )
 }
@@ -171,10 +183,10 @@ fun ViewNotesContent(
     onCreateNote: () -> Unit,
     goToSettings: () -> Unit,
     modifier: Modifier = Modifier,
-    noteModifier: @Composable (Note) -> Modifier = { Modifier }
+    noteModifier: @Composable (Note) -> Modifier = { Modifier },
+    fabModifier: @Composable () -> Modifier = { Modifier }
 ) {
-    val gridState = rememberLazyGridState()
-    val scope = rememberCoroutineScope()
+    val gridState = rememberLazyStaggeredGridState()
     val snackbarHostState = remember { SnackbarHostState() }
     val fontScale = LocalDensity.current.fontScale
 
@@ -191,11 +203,31 @@ fun ViewNotesContent(
     }
     val animationsOn = rememberAnimationsEnabled()
 
+    // The cards are dealt in once per visit; coming back from the editor or scrolling a new
+    // card into view must not replay it. Saveable, so navigation keeps it.
+    var introDone by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.isLoading) {
+        if (state.isLoading || introDone) return@LaunchedEffect
+        delay(Motion.listIntro)
+        introDone = true
+    }
+
+    // The header's lines sweep in on arrival, then only move with the reader's own scroll.
+    val headerSweep = remember { Animatable(if (animationsOn && !introDone) -5f else 0f) }
+    LaunchedEffect(Unit) {
+        headerSweep.animateTo(0f, tween(2_600, easing = LinearOutSlowInEasing))
+    }
+    val headerPhase = {
+        val scroll = gridState.firstVisibleItemIndex * 0.35f +
+            gridState.firstVisibleItemScrollOffset * 0.0016f
+        headerSweep.value + if (animationsOn) scroll else 0f
+    }
+
     // The "New note" label on the create button. The intro-complete flag is hoisted here
     // (outside the FAB slot) so selection-mode removal or slot recomposition never replays
     // the introduction.
     var fabExpanded by remember { mutableStateOf(false) }
-    var fabIntroDone by remember { mutableStateOf(false) }
+    var fabIntroDone by rememberSaveable { mutableStateOf(false) }
 
     // On its own recomposes never run this again — the keys only change on readiness,
     // direction, or the compact-motion setting.
@@ -255,6 +287,18 @@ fun ViewNotesContent(
     }
 
     val visibleNotes = state.visibleNotes
+
+    // The grid holds its place by key, so a note that takes the lead (just pinned, just
+    // written) would land above the fold. Follow it up, but not on a plain return visit.
+    val leadId = visibleNotes.firstOrNull()?.id
+    var lastLeadId by rememberSaveable { mutableStateOf(leadId) }
+    LaunchedEffect(leadId) {
+        if (leadId != null && leadId != lastLeadId) {
+            lastLeadId = leadId
+            gridState.animateScrollToItem(0)
+        }
+    }
+
     val emptyReason: EmptyReason? = when {
         state.isLoading || state.loadFailed -> null
         visibleNotes.isNotEmpty() -> null
@@ -289,19 +333,33 @@ fun ViewNotesContent(
                     }
                 )
             } else {
-                MemoTopBar(onSettings = goToSettings)
+                MemoHeader(
+                    count = state.filteredNotes.size,
+                    ready = !state.isLoading && !state.loadFailed,
+                    phase = headerPhase,
+                    playMark = !introDone,
+                    onSettings = goToSettings
+                ) {
+                    NoteSearchBar(
+                        query = state.search,
+                        resultCount = if (state.isSearching) state.visibleNotes.size else null,
+                        onQueryChange = { onAction(ViewNotesScreenAction.OnSearchChanged(it)) }
+                    )
+                }
             }
         },
         floatingActionButton = {
             AnimatedVisibility(
                 visible = !state.selectMode,
-                enter = fadeIn(tween(Motion.enter)) + scaleIn(tween(Motion.enter)),
+                enter = fadeIn(tween(Motion.enter)) +
+                    scaleIn(spring(dampingRatio = 0.6f, stiffness = 300f)),
                 exit = fadeOut(tween(Motion.exit)) + scaleOut(tween(Motion.exit))
             ) {
                 NewNoteFab(
                     expanded = fabExpanded,
                     animationsOn = animationsOn,
-                    onClick = onCreateNote
+                    onClick = onCreateNote,
+                    modifier = fabModifier()
                 )
             }
         },
@@ -326,7 +384,6 @@ fun ViewNotesContent(
                         onAction(ViewNotesScreenAction.OnPinClick)
                         onAction(ViewNotesScreenAction.OnSelectModeChange(false))
                         onAction(ViewNotesScreenAction.OnSelectedItemsChange(emptyList()))
-                        scope.launch { gridState.animateScrollToItem(0) }
                     },
                     onDeleteClick = {
                         onAction(ViewNotesScreenAction.OnDeleteDialogVisibleChange(true))
@@ -350,49 +407,21 @@ fun ViewNotesContent(
                 .padding(innerPadding)
         ) {
             if (!state.selectMode && !state.isLoading && !state.loadFailed) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .widthIn(max = ReadableMeasure)
-                            .fillMaxWidth()
-                            .padding(horizontal = Space.lg, vertical = Space.md)
-                    ) {
-                        NoteSearchBar(
-                            query = state.search,
-                            resultCount = if (state.isSearching) state.visibleNotes.size else null,
-                            onQueryChange = {
-                                onAction(ViewNotesScreenAction.OnSearchChanged(it))
-                            }
-                        )
-                    }
-
-                    FilterChipRow(
-                        selected = state.filter,
-                        onSelect = { onAction(ViewNotesScreenAction.OnFilterChanged(it)) },
-                        modifier = Modifier.widthIn(max = ReadableMeasure)
-                    )
-
-                    if (state.notes.isNotEmpty()) {
-                        Spacer(Modifier.height(Space.lg))
-                        NotesHeading(
-                            count = state.filteredNotes.size,
-                            modifier = Modifier
-                                .widthIn(max = ReadableMeasure)
-                                .fillMaxWidth()
-                                .padding(horizontal = Space.lg)
-                        )
-                    }
-                }
+                FilterChipRow(
+                    selected = state.filter,
+                    onSelect = { onAction(ViewNotesScreenAction.OnFilterChanged(it)) },
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .widthIn(max = ReadableMeasure)
+                        .padding(top = Space.md)
+                )
             }
 
             BoxWithConstraints(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(top = if (state.selectMode) Space.xl else Space.md),
+                    .padding(top = if (state.selectMode) Space.lg else Space.xs),
                 contentAlignment = Alignment.TopCenter
             ) {
                 when {
@@ -413,9 +442,14 @@ fun ViewNotesContent(
                     else -> {
                         val singleColumn = maxWidth < GridSingleColumnBelow ||
                             fontScale >= GridSingleColumnFontScale
-                        LazyVerticalGrid(
+                        // The newest pin leads the unfiltered list on a full-width sheet.
+                        val featuredId = visibleNotes.first().takeIf {
+                            !singleColumn && it.pinned && !state.isSearching &&
+                                state.filter == NoteFilter.ALL
+                        }?.id
+                        LazyVerticalStaggeredGrid(
                             state = gridState,
-                            columns = GridCells.Fixed(if (singleColumn) 1 else 2),
+                            columns = StaggeredGridCells.Fixed(if (singleColumn) 1 else 2),
                             modifier = Modifier
                                 .widthIn(max = ReadableMeasure)
                                 .fillMaxSize(),
@@ -426,13 +460,19 @@ fun ViewNotesContent(
                                 bottom = listBottomClearance
                             ),
                             horizontalArrangement = Arrangement.spacedBy(Space.md),
-                            verticalArrangement = Arrangement.spacedBy(Space.md)
+                            verticalItemSpacing = Space.md
                         ) {
-                            items(
-                                count = visibleNotes.size,
-                                key = { index -> visibleNotes[index].id ?: index }
-                            ) { index ->
-                                val note = visibleNotes[index]
+                            itemsIndexed(
+                                items = visibleNotes,
+                                key = { index, note -> note.id ?: "unsaved-$index" },
+                                span = { _, note ->
+                                    if (featuredId != null && note.id == featuredId) {
+                                        StaggeredGridItemSpan.FullLine
+                                    } else {
+                                        StaggeredGridItemSpan.SingleLane
+                                    }
+                                }
+                            ) { index, note ->
                                 NoteCard(
                                     note = note,
                                     today = labelDay,
@@ -442,7 +482,10 @@ fun ViewNotesContent(
                                     onOpen = { onOpenNote(note) },
                                     onToggleSelect = { onToggleSelection(state, note, onAction) },
                                     onLongPress = { onLongPress(state, note, onAction) },
-                                    modifier = noteModifier(note).staggeredAppear(index)
+                                    featured = featuredId != null && note.id == featuredId,
+                                    modifier = (if (animationsOn) Modifier.animateItem() else Modifier)
+                                        .then(noteModifier(note))
+                                        .staggeredAppear(index, enabled = !introDone)
                                 )
                             }
                         }
@@ -489,54 +532,74 @@ fun ViewNotesContent(
 }
 
 /**
- * The rebranded header. It is deliberately not a `TopAppBar`: that caps its own height at
- * the 64dp app-bar token and clips to it, which a two-line 30sp title cannot fit inside.
- * As the Scaffold's top bar slot it still sits above `innerPadding`, so it has to take the
- * status-bar inset itself — Scaffold only falls back to `contentWindowInsets.top` when the
- * slot is empty.
- *
- * In RTL the Row reverses, which puts the title at the far right, the feather immediately
- * beside it, and the gear at the far left (the trailing edge).
+ * The ink header: name and feather, a live count, and the search well. As the Scaffold's top
+ * bar slot it sits above `innerPadding`, so it takes the status-bar inset itself.
  */
 @Composable
-private fun MemoTopBar(onSettings: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(horizontal = Space.lg, vertical = Space.md),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column {
-            Text(
-                text = stringResource(R.string.notes_title),
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = stringResource(R.string.notes_subtitle),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Spacer(Modifier.width(Space.sm))
-        Image(
-            painter = painterResource(R.drawable.memo_logo),
-            contentDescription = null,
-            modifier = Modifier.size(Size.logoSize),
-            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.accent)
-        )
-        Spacer(Modifier.weight(1f))
-        IconButton(onClick = onSettings) {
-            Icon(
-                imageVector = Icons.Filled.Settings,
-                contentDescription = stringResource(R.string.action_settings),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+private fun MemoHeader(
+    count: Int,
+    ready: Boolean,
+    phase: () -> Float,
+    playMark: Boolean,
+    onSettings: () -> Unit,
+    search: @Composable () -> Unit
+) {
+    InkPanel(phase = phase) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .widthIn(max = ReadableMeasure)
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(start = Space.xl, end = Space.lg, top = Space.md, bottom = 20.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.notes_title),
+                    style = MaterialTheme.typography.displayMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.width(Space.sm))
+                MemoMark(Modifier.size(Size.logoSize), durationMillis = 1_500, play = playMark)
+                Spacer(Modifier.weight(1f))
+                IconButton(
+                    onClick = onSettings,
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = OnInk.copy(alpha = 0.12f),
+                        contentColor = OnInk
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Settings,
+                        contentDescription = stringResource(R.string.action_settings)
+                    )
+                }
+            }
+            AnimatedContent(
+                targetState = if (ready) count else 0,
+                transitionSpec = {
+                    val up = if (targetState > initialState) 1 else -1
+                    (slideInVertically { up * it } + fadeIn())
+                        .togetherWith(slideOutVertically { -up * it } + fadeOut())
+                },
+                label = "noteCount"
+            ) { shown ->
+                Text(
+                    // An empty shelf gets the tagline rather than "0 notes".
+                    text = if (shown == 0) {
+                        stringResource(R.string.notes_subtitle)
+                    } else {
+                        pluralStringResource(R.plurals.notes_count, shown, shown)
+                    },
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = OnInkMuted,
+                    maxLines = 1
+                )
+            }
+            if (ready) {
+                Spacer(Modifier.height(Space.lg))
+                Column(Modifier.padding(end = Space.sm)) { search() }
+            }
         }
     }
 }
@@ -554,7 +617,8 @@ private fun MemoTopBar(onSettings: () -> Unit) {
 private fun NewNoteFab(
     expanded: Boolean,
     animationsOn: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -574,9 +638,11 @@ private fun NewNoteFab(
 
     ExtendedFloatingActionButton(
         onClick = onClick,
+        modifier = modifier.pressScale(interactionSource, 0.9f),
         interactionSource = interactionSource,
-        containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary
+        shape = MaterialTheme.shapes.large,
+        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
     ) {
         Icon(
             imageVector = Icons.Filled.Add,
@@ -588,6 +654,7 @@ private fun NewNoteFab(
                 Spacer(Modifier.width(Space.sm))
                 Text(
                     text = stringResource(R.string.action_new_note),
+                    style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -608,57 +675,12 @@ private fun FilterChipRow(
         contentPadding = PaddingValues(horizontal = Space.lg)
     ) {
         items(NoteFilter.entries) { filter ->
-            val isSelected = filter == selected
-            FilterChip(
-                selected = isSelected,
-                onClick = { onSelect(filter) },
-                label = {
-                    Text(
-                        text = stringResource(filter.labelRes),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                modifier = Modifier.heightIn(min = Size.filterChipHeight),
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                ),
-                border = BorderStroke(
-                    width = Size.hairline,
-                    color = if (isSelected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.outlineVariant
-                    }
-                )
+            InkChip(
+                label = stringResource(filter.labelRes),
+                selected = filter == selected,
+                onClick = { onSelect(filter) }
             )
         }
-    }
-}
-
-@Composable
-private fun NotesHeading(count: Int, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = stringResource(R.string.notes_heading),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        Text(
-            text = pluralStringResource(R.plurals.notes_count, count, count),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1
-        )
     }
 }
 
@@ -725,14 +747,15 @@ private fun onLongPress(
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun SharedTransitionScope.noteSharedBounds(
-    note: Note,
+    key: String?,
     animatedVisibilityScope: AnimatedVisibilityScope
 ): Modifier {
-    val id = note.id ?: return Modifier
+    if (key == null) return Modifier
     return Modifier.sharedBounds(
-        sharedContentState = rememberSharedContentState(key = "note-$id"),
+        sharedContentState = rememberSharedContentState(key = key),
         animatedVisibilityScope = animatedVisibilityScope,
-        boundsTransform = { _, _ -> tween(Motion.sharedBounds) }
+        boundsTransform = { _, _ -> tween(Motion.sharedBounds, easing = FastOutSlowInEasing) },
+        clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large)
     )
 }
 
