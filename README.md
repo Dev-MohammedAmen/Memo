@@ -395,4 +395,4 @@ then routes to the **notes list** if the stored account is still valid, or to
 
 ## Developer
 
-Developed by **Mohammed Amin Ghazal** — [GitHub](https://github.com/Dev-MohammedAmen)
+Developed by **Mohammed Amen Ghazal** — [GitHub](https://github.com/Dev-MohammedAmen)
