@@ -1,17 +1,11 @@
 <div align="center">
 
-<img src="app/src/main/res/mipmap-nodpi/memo_launcher.png" width="120" alt="Memo logo"/>
+<img src="docs/banner.png" alt="Memo, an offline-first notes app for Android, shown on three phones"/>
 
-# Memo | ميمو
+<br/>
 
-The offline-first notes app for Android.
-
-Write, search, organize, and protect notes that live entirely on your device —
-no account in the cloud, no backend, and no network access required.
-
-[Features](#features) &middot; [Screenshots](#screenshots) &middot; [Getting started](#getting-started) &middot; [Privacy](#privacy-and-data) &middot; [Limitations](#limitations)
-
----
+**A notes app that feels like ink on paper.**<br/>
+Write, search, organize, and lock away notes that live entirely on your device.
 
 ![Kotlin 2.1.21](https://img.shields.io/badge/Kotlin-2.1.21-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)
@@ -21,9 +15,175 @@ no account in the cloud, no backend, and no network access required.
 ![minSdk 26](https://img.shields.io/badge/minSdk-26-EB732D?style=flat-square)
 ![targetSdk 35](https://img.shields.io/badge/targetSdk-35-1089D1?style=flat-square)
 
-<img src="docs/memo-motion.gif" width="300" alt="Memo in motion: the feather draws itself, notes open from their cards, and the theme spills across the screen"/>
+[Motion](#motion) &middot; [Screens](#screens) &middot; [Features](#features) &middot; [Engineering](#engineering-highlights) &middot; [Getting started](#getting-started) &middot; [Privacy](#privacy-and-data) &middot; [Limitations](#limitations)
 
 </div>
+
+## Motion
+
+Every transition explains where something came from or where it went.
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/motion/splash.gif" width="280" alt="Splash: the feather logo is drawn stroke by stroke, then the sign-in sheet slides up"/></td>
+    <td width="50%" align="center"><img src="docs/motion/open-note.gif" width="280" alt="A note card expands into the editor, is pinned, and returns to the top of the list"/></td>
+  </tr>
+  <tr>
+    <td align="center"><b>The feather writes itself</b><br/>Its outline is traced, then floods with ink.</td>
+    <td align="center"><b>Cards become pages</b><br/>A note grows into the editor and keeps its colour.</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/motion/theme.gif" width="280" alt="Dark theme spreading in a circle over the light settings screen"/></td>
+    <td width="50%" align="center"><img src="docs/motion/select-undo.gif" width="280" alt="A note is selected, deleted, and restored with undo while the grid rearranges"/></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Themes spill</b><br/>Dark mode spreads from the point you touched.</td>
+    <td align="center"><b>The grid rearranges itself</b><br/>Select, delete, undo: neighbours glide into place.</td>
+  </tr>
+</table>
+
+There is more in the details: the home header ripples as you scroll, buttons give under
+your finger, and the vault's lock rattles on a wrong PIN. With Android's
+**Remove animations** setting on, screens go straight to their finished state.
+
+## Screens
+
+### Write and organize
+
+<table>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/notes-light.png" width="250" alt="Notes list, light theme"/></td>
+    <td width="33%" align="center"><img src="docs/screenshots/notes-dark.png" width="250" alt="Notes list, dark theme"/></td>
+    <td width="33%" align="center"><img src="docs/screenshots/add-edit-note-light.png" width="250" alt="Note editor, light theme"/></td>
+  </tr>
+  <tr>
+    <td align="center">Notes</td>
+    <td align="center">Notes, dark</td>
+    <td align="center">Editor</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/search-light.png" width="250" alt="Search results, light theme"/></td>
+    <td width="33%" align="center"><img src="docs/screenshots/selected-dark.png" width="250" alt="Two notes selected, dark theme"/></td>
+    <td width="33%" align="center"><img src="docs/screenshots/no-notes-light.png" width="250" alt="Empty notes list"/></td>
+  </tr>
+  <tr>
+    <td align="center">Instant search</td>
+    <td align="center">Multi-select</td>
+    <td align="center">Empty state</td>
+  </tr>
+</table>
+
+### Arabic, right to left
+
+The whole interface mirrors, with Arabic numerals and Arabic plural rules.
+
+<table>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/notes-arabic.png" width="250" alt="Notes list in Arabic"/></td>
+    <td width="33%" align="center"><img src="docs/screenshots/settings-arabic.png" width="250" alt="Settings in Arabic, dark theme"/></td>
+    <td width="33%" align="center"><img src="docs/screenshots/signup-arabic.png" width="250" alt="Sign-up screen in Arabic"/></td>
+  </tr>
+  <tr>
+    <td align="center">Notes</td>
+    <td align="center">Settings, dark</td>
+    <td align="center">Sign up</td>
+  </tr>
+</table>
+
+### The hidden vault
+
+<table>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/pin-setup-light.png" width="250" alt="PIN setup, light theme"/></td>
+    <td width="33%" align="center"><img src="docs/screenshots/pin-verify-dark.png" width="250" alt="PIN verification, dark theme"/></td>
+    <td width="33%" align="center"><img src="docs/screenshots/hidden-notes-list-dark.png" width="250" alt="Hidden notes list, dark theme"/></td>
+  </tr>
+  <tr>
+    <td align="center">Create a PIN</td>
+    <td align="center">Unlock</td>
+    <td align="center">Hidden notes</td>
+  </tr>
+</table>
+
+<details>
+<summary><strong>More screens</strong>: sign-in, settings, and every state</summary>
+
+<br/>
+
+<table>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/splash-light.png" width="250" alt="Splash screen"/></td>
+    <td width="33%" align="center"><img src="docs/screenshots/login-light.png" width="250" alt="Login, light theme"/></td>
+    <td width="33%" align="center"><img src="docs/screenshots/login-dark.png" width="250" alt="Login, dark theme"/></td>
+  </tr>
+  <tr>
+    <td align="center">Splash</td>
+    <td align="center">Log in</td>
+    <td align="center">Log in, dark</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/signup-light.png" width="250" alt="Sign up, light theme"/></td>
+    <td width="33%" align="center"><img src="docs/screenshots/signup-dark.png" width="250" alt="Sign up, dark theme"/></td>
+    <td width="33%" align="center"><img src="docs/screenshots/add-edit-note-dark.png" width="250" alt="Note editor, dark theme"/></td>
+  </tr>
+  <tr>
+    <td align="center">Sign up</td>
+    <td align="center">Sign up, dark</td>
+    <td align="center">Editor, dark</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/settings-light.png" width="250" alt="Settings, light theme"/></td>
+    <td width="33%" align="center"><img src="docs/screenshots/settings-dark.png" width="250" alt="Settings, dark theme"/></td>
+    <td width="33%" align="center"><img src="docs/screenshots/settings-logout-dialog-light.png" width="250" alt="Log-out dialog"/></td>
+  </tr>
+  <tr>
+    <td align="center">Settings</td>
+    <td align="center">Settings, dark</td>
+    <td align="center">Log out</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/pin-setup-mismatch.png" width="250" alt="PIN mismatch message"/></td>
+    <td width="33%" align="center"><img src="docs/screenshots/pin-verify-locked.png" width="250" alt="Vault locked after too many attempts"/></td>
+    <td width="33%" align="center"><img src="docs/screenshots/pin-verify-forget-dialog.png" width="250" alt="Reset privacy dialog"/></td>
+  </tr>
+  <tr>
+    <td align="center">PIN mismatch</td>
+    <td align="center">Vault locked</td>
+    <td align="center">Forgot PIN</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/hidden-notes-select-mode.png" width="250" alt="Hidden notes selection mode"/></td>
+    <td width="33%" align="center"><img src="docs/screenshots/hidden-notes-empty.png" width="250" alt="Empty hidden notes list"/></td>
+    <td width="33%" align="center"><img src="docs/screenshots/search-dark.png" width="250" alt="Search with no results, dark theme"/></td>
+  </tr>
+  <tr>
+    <td align="center">Vault selection</td>
+    <td align="center">Empty vault</td>
+    <td align="center">No matches</td>
+  </tr>
+</table>
+
+</details>
+
+<sub>Images and animations are rendered from the app's real UI code in a JVM test environment, not filmed on a physical device.</sub>
 
 ## Features
 
@@ -40,238 +200,35 @@ no account in the cloud, no backend, and no network access required.
 | **Themes** | System, Light, or Dark (Material 3); your choice is persisted across restarts. |
 | **Languages** | English and Arabic with full RTL support, including an Arabic-Indic keypad for the PIN. |
 
-## Design and motion
+## Engineering highlights
 
-Memo is built around ink: a blue-black ground, five note colours, and a
-notebook's ruled lines that ripple behind every header.
-
-- **The feather writes itself** — its outline is traced, then floods with ink.
-- **Cards open into pages** — a note grows from its card into the editor and
-  keeps its colour; the New note button does the same.
-- **Themes spill** — switching light and dark uncovers the new theme in a circle
-  from the point you touched.
-- **Dealt-in lists, springy presses, and a lock that rattles** on a wrong PIN.
-- **Respects "Remove animations"** — entrances, loops, and press feedback
-  switch to their finished state when the system setting is on.
+- **A small design system.** Colour, type, spacing, shape, and motion are tokens in
+  [`ui/theme`](app/src/main/java/com/mohammed/notes/ui/theme), with shared ink
+  components in [`ui/components`](app/src/main/java/com/mohammed/notes/ui/components).
+- **The theme change is one captured frame.** The old screen is snapshotted into a
+  graphics layer and a growing circle is cut out of it
+  ([`ThemeReveal.kt`](app/src/main/java/com/mohammed/notes/ui/theme/ThemeReveal.kt)).
+- **The logo animates from its own vector.** `PathMeasure` traces the existing
+  drawable, so there is no animation file to keep in sync
+  ([`MemoMark.kt`](app/src/main/java/com/mohammed/notes/ui/components/MemoMark.kt)).
+- **Motion stays in the draw phase where it can.** Ripples and entrances animate
+  layers and canvases instead of recomposing or relaying out the screen.
+- **Stateless screens.** Each screen body takes state and callbacks, so it can be
+  previewed and tested without Hilt.
+- **No animation libraries.** Everything is Compose.
 
 Type is [IBM Plex Sans Arabic](https://github.com/IBM/plex) (SIL Open Font
 License 1.1), one family for both Arabic and English.
 
-## Screenshots
+<div dir="rtl">
 
-All images are **rendered from the app's actual UI code** in a JVM test
-environment, not captured on a physical device.
+## بالعربية
 
-### Notes list
+**ميمو** تطبيق أندرويد لتدوين الملاحظات وتنظيمها، يعمل بالكامل دون إنترنت.
+يدعم العربية والإنجليزية، والوضعين الفاتح والداكن، ويحفظ ملاحظاتك الخاصة
+مشفّرة خلف رمز PIN. مبني بلغة Kotlin وواجهات Jetpack Compose.
 
-<table>
-  <tr>
-    <td width="50%" align="center">Light</td>
-    <td width="50%" align="center">Dark</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/notes-light.png" width="250" alt="Notes list, light theme"/></td>
-    <td align="center"><img src="docs/screenshots/notes-dark.png" width="250" alt="Notes list, dark theme"/></td>
-  </tr>
-</table>
-
-### Arabic (RTL)
-
-<table>
-  <tr>
-    <td width="50%" align="center">Notes list</td>
-    <td width="50%" align="center">Settings</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/notes-arabic.png" width="250" alt="Notes list in Arabic"/></td>
-    <td align="center"><img src="docs/screenshots/settings-arabic.png" width="250" alt="Settings in Arabic, dark theme"/></td>
-  </tr>
-</table>
-
-### Add / edit note
-
-> The editor shares the note-card bounds with the list via Compose shared
-> element transitions.
-
-<table>
-  <tr>
-    <td width="50%" align="center">Light</td>
-    <td width="50%" align="center">Dark</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/add-edit-note-light.png" width="250" alt="Add or edit note, light theme"/></td>
-    <td align="center"><img src="docs/screenshots/add-edit-note-dark.png" width="250" alt="Add or edit note, dark theme"/></td>
-  </tr>
-</table>
-
-### Settings
-
-<table>
-  <tr>
-    <td width="50%" align="center">Light</td>
-    <td width="50%" align="center">Dark</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/settings-light.png" width="250" alt="Settings screen, light theme"/></td>
-    <td align="center"><img src="docs/screenshots/settings-dark.png" width="250" alt="Settings screen, dark theme"/></td>
-  </tr>
-</table>
-
-<details>
-<summary><strong>Settings states</strong></summary>
-
-<table>
-  <tr>
-    <td width="50%" align="center">Log-out dialog</td>
-    <td width="50%" align="center">Compact layout</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/settings-logout-dialog-light.png" width="250" alt="Log out confirmation dialog, light theme"/></td>
-    <td align="center"><img src="docs/screenshots/settings-narrow-light.png" width="250" alt="Settings on a narrow screen, light theme"/></td>
-  </tr>
-</table>
-
-</details>
-
-<details>
-<summary><strong>Authentication — splash, sign up, login</strong></summary>
-
-The app opens on a branded splash while the session is restored: an
-authenticated session goes straight to the notes list, a signed-out one lands
-on the auth flow.
-
-<table>
-  <tr>
-    <td width="50%" align="center">Splash</td>
-    <td width="50%" align="center">Splash — dark</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/splash-light.png" width="250" alt="Splash screen, light theme"/></td>
-    <td align="center"><img src="docs/screenshots/splash-dark.png" width="250" alt="Splash screen, dark theme"/></td>
-  </tr>
-</table>
-
-<table>
-  <tr>
-    <td width="50%" align="center">Sign up</td>
-    <td width="50%" align="center">Sign up — dark</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/signup-light.png" width="250" alt="Sign up screen, light theme"/></td>
-    <td align="center"><img src="docs/screenshots/signup-dark.png" width="250" alt="Sign up screen, dark theme"/></td>
-  </tr>
-</table>
-
-<table>
-  <tr>
-    <td width="50%" align="center">Login</td>
-    <td width="50%" align="center">Login — dark</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/login-light.png" width="250" alt="Login screen, light theme"/></td>
-    <td align="center"><img src="docs/screenshots/login-dark.png" width="250" alt="Login screen, dark theme"/></td>
-  </tr>
-</table>
-
-</details>
-
-<details>
-<summary><strong>Search and selection</strong></summary>
-
-<table>
-  <tr>
-    <td width="50%" align="center">Search results</td>
-    <td width="50%" align="center">No results</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/search-light.png" width="250" alt="Searching notes, light theme"/></td>
-    <td align="center"><img src="docs/screenshots/search-dark.png" width="250" alt="Search with no results, dark theme"/></td>
-  </tr>
-</table>
-
-<table>
-  <tr>
-    <td width="50%" align="center">Empty state</td>
-    <td width="50%" align="center">Selection mode</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/no-notes-light.png" width="250" alt="Empty notes list, light theme"/></td>
-    <td align="center"><img src="docs/screenshots/selected-dark.png" width="250" alt="Multi-select notes, dark theme"/></td>
-  </tr>
-</table>
-
-</details>
-
-<details>
-<summary><strong>Hidden notes and PIN</strong></summary>
-
-<table>
-  <tr>
-    <td width="50%" align="center">PIN setup</td>
-    <td width="50%" align="center">Confirm step</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/pin-setup-light.png" width="250" alt="PIN setup, light theme"/></td>
-    <td align="center"><img src="docs/screenshots/pin-setup-confirm.png" width="250" alt="PIN setup confirmation step"/></td>
-  </tr>
-</table>
-
-<table>
-  <tr>
-    <td width="50%" align="center">PIN mismatch</td>
-    <td width="50%" align="center">PIN setup — dark</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/pin-setup-mismatch.png" width="250" alt="PIN mismatch warning"/></td>
-    <td align="center"><img src="docs/screenshots/pin-setup-dark.png" width="250" alt="PIN setup, dark theme"/></td>
-  </tr>
-</table>
-
-<table>
-  <tr>
-    <td width="50%" align="center">PIN verification</td>
-    <td width="50%" align="center">Forgot PIN dialog</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/pin-verify-light.png" width="250" alt="PIN verification, light theme"/></td>
-    <td align="center"><img src="docs/screenshots/pin-verify-forget-dialog.png" width="250" alt="Forgot PIN dialog"/></td>
-  </tr>
-</table>
-
-<table>
-  <tr>
-    <td width="50%" align="center">Vault locked</td>
-    <td width="50%" align="center">PIN verification — dark</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/pin-verify-locked.png" width="250" alt="Vault locked state"/></td>
-    <td align="center"><img src="docs/screenshots/pin-verify-dark.png" width="250" alt="PIN verification, dark theme"/></td>
-  </tr>
-</table>
-
-<table>
-  <tr>
-    <td width="50%" align="center">Hidden notes list</td>
-    <td width="50%" align="center">Selection mode</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/hidden-notes-list-light.png" width="250" alt="Hidden notes list, light theme"/></td>
-    <td align="center"><img src="docs/screenshots/hidden-notes-select-mode.png" width="250" alt="Hidden notes selection mode"/></td>
-  </tr>
-</table>
-
-<table>
-  <tr>
-    <td width="50%" align="center">Hidden notes list — dark</td>
-    <td width="50%" align="center">Empty hidden list</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/hidden-notes-list-dark.png" width="250" alt="Hidden notes list, dark theme"/></td>
-    <td align="center"><img src="docs/screenshots/hidden-notes-empty.png" width="250" alt="Empty hidden notes list"/></td>
-  </tr>
-</table>
-
-</details>
+</div>
 
 ## Getting started
 
@@ -350,14 +307,12 @@ app/src/main/java/com/mohammed/notes/
 ├── feature/privacy/         # PIN setup/verify, hidden notes vault
 ├── feature/settings/        # Appearance, language, privacy, account
 ├── feature/core/            # Database, security, DI, shared UI/startup
-└── ui/                      # Theme (colors, type, shapes) and locale
+└── ui/                      # Theme and motion tokens, ink components, locale
 ```
 
 ### Tests and checks
 
-The repository includes the following tests and checks. They are listed here as
-the project's available commands; whether every case currently passes is not
-claimed in this document.
+Unit tests cover the vault's PIN hashing, encryption, and lockout timing.
 
 ```powershell
 .\gradlew.bat :app:testDebugUnitTest            # JVM unit tests
