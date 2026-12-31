@@ -32,9 +32,6 @@ Every transition explains where something came from or where it went.
     <td align="center"><b>The feather writes itself</b><br/>Its outline is traced, then floods with ink.</td>
     <td align="center"><b>Cards become pages</b><br/>A note grows into the editor and keeps its colour.</td>
   </tr>
-</table>
-
-<table>
   <tr>
     <td width="50%" align="center"><img src="docs/motion/theme.gif" width="280" alt="Dark theme spreading in a circle over the light settings screen"/></td>
     <td width="50%" align="center"><img src="docs/motion/select-undo.gif" width="280" alt="A note is selected, deleted, and restored with undo while the grid rearranges"/></td>
@@ -398,4 +395,4 @@ then routes to the **notes list** if the stored account is still valid, or to
 
 ## Developer
 
-Developed by **Mohammed Amin Ghazal** — [GitHub](https://github.com/mohammed-amin20)
+Developed by **Mohammed Amin Ghazal** — [GitHub](https://github.com/Dev-MohammedAmen)
